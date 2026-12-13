@@ -4,7 +4,7 @@ import {
   WordArray,
   Hasher,
 } from './core/core.js';
-import { sha1Rounds } from "../../../dist/hash-rounds.js";
+import { sha1Rounds } from "../../../dist/rounds/sha1.js";
 
 /**
  * SHA-1 hash algorithm.

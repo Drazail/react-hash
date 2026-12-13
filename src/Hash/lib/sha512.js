@@ -4,7 +4,7 @@ import {
   Hasher, X64Word,
   X64WordArray,
 } from './core/core.js';
-import { sha512Rounds } from '../../../dist/hash-rounds.js';
+import { sha512Rounds } from '../../../dist/rounds/sha512.js';
 
 // Constants
 const K = new Int32Array([

@@ -10,37 +10,47 @@ static const int roots[128] = {
     1703, 1651, 2789, 1789, 1847, 952,  1461, 2687, 939,  2308, 2437, 2388, 733,  2337, 268,  641,
     1584, 2298, 2037, 3220, 375,  2549, 2090, 1645, 1063, 319,  2773, 757,  2099, 561,  2466, 2594,
     2804, 1092, 403,  1026, 1143, 2150, 2775, 886,  1722, 1212, 1874, 1029, 2110, 2935, 885,  2154};
+// Using floor(2^32/q) as a scaled reciprocal underestimates the quotient by at most one.
+// The residual is in [0, 2q); its unsigned borrow supplies the correction.
+static u32 k_quotient(u32 x) {
+  const u32 reciprocal = 1290167u;
+  u32 estimate = ((u64)x * reciprocal) >> 32;
+  u32 residual = x - estimate * KQ;
+  return estimate + (((KQ - 1u) - residual) >> 31);
+}
+static u32 k_reduce(u32 x) { return x - k_quotient(x) * KQ; }
+
 static void k_ntt(kp a, int inverse) {
   int k = inverse ? 127 : 1;
-  for (int len = inverse ? 2 : 128; inverse ? len <= 128 : len >= 2; len = inverse ? len * 2 : len / 2) {
+  for (int len = inverse ? 2 : 128; inverse ? len <= 128 : len >= 2; len = inverse ? len * 2 : len >> 1) {
     for (int start = 0; start < 256; start += 2 * len) {
       int root = roots[k];
       k += inverse ? -1 : 1;
       for (int j = start; j < start + len; j++) {
         int x = a[j], y = a[j + len];
         if (inverse) {
-          a[j] = (x + y) % KQ;
-          a[j + len] = (KQ + y - x) * root % KQ;
+          a[j] = k_reduce(x + y);
+          a[j + len] = k_reduce((KQ + y - x) * root);
         } else {
-          int t = y * root % KQ;
-          a[j] = (x + t) % KQ;
-          a[j + len] = (x + KQ - t) % KQ;
+          int t = k_reduce(y * root);
+          a[j] = k_reduce(x + t);
+          a[j + len] = k_reduce(x + KQ - t);
         }
       }
     }
   }
   if (inverse)
     for (int i = 0; i < 256; i++)
-      a[i] = a[i] * 3303 % KQ;
+      a[i] = k_reduce(a[i] * 3303);
 }
 static void k_acc(kp dst, const kp a, const kp b) {
   for (int i = 0; i < 256; i += 2) {
     int gamma = roots[64 + i / 4];
     if (i & 2)
       gamma = KQ - gamma;
-    int hi = a[i + 1] * b[i + 1] % KQ;
-    dst[i] = (dst[i] + a[i] * b[i] + hi * gamma) % KQ;
-    dst[i + 1] = (dst[i + 1] + a[i] * b[i + 1] + a[i + 1] * b[i]) % KQ;
+    int hi = k_reduce(a[i + 1] * b[i + 1]);
+    dst[i] = k_reduce(dst[i] + a[i] * b[i] + hi * gamma);
+    dst[i + 1] = k_reduce(dst[i + 1] + a[i] * b[i + 1] + a[i + 1] * b[i]);
   }
 }
 static void k_matrix(kp out, const byte rho[32], byte col, byte row) {
@@ -64,13 +74,13 @@ static void k_noise(kp out, const byte seed[32], byte nonce) {
   hash_parts(b, 128, 136, 31, seed, 32, &nonce, 1);
   for (int i = 0; i < 256; i++) {
     int t = (b[i / 2] >> (4 * (i % 2))) & 15;
-    out[i] = (KQ + (t & 1) + ((t >> 1) & 1) - ((t >> 2) & 1) - (t >> 3)) % KQ;
+    out[i] = k_reduce(KQ + (t & 1) + ((t >> 1) & 1) - ((t >> 2) & 1) - (t >> 3));
   }
 }
 static void k_compress(byte *out, kp a, int bits) {
   int32_t v[256];
   for (int i = 0; i < 256; i++)
-    v[i] = ((a[i] << bits) + KQ / 2) / KQ;
+    v[i] = k_quotient(((u32)a[i] << bits) + KQ / 2);
   pack_bits(out, v, 256, bits);
 }
 static void k_decompress(kp out, const byte *input, int bits) {
@@ -118,7 +128,7 @@ static int k_encrypt(byte *ct, const byte *ek, const byte msg[32], const byte co
     k_ntt(u, 1);
     k_noise(e, coins, i + 3);
     for (int j = 0; j < 256; j++)
-      u[j] = (u[j] + e[j]) % KQ;
+      u[j] = k_reduce(u[j] + e[j]);
     k_compress(ct + i * 320, u, 10);
     unpack_bits(a, ek + 384 * i, 256, 12);
     for (int j = 0; j < 256; j++)
@@ -129,7 +139,7 @@ static int k_encrypt(byte *ct, const byte *ek, const byte msg[32], const byte co
   k_noise(e, coins, 6);
   k_decompress(a, msg, 1);
   for (int i = 0; i < 256; i++)
-    v[i] = (v[i] + e[i] + a[i]) % KQ;
+    v[i] = k_reduce(v[i] + e[i] + a[i]);
   k_compress(ct + 960, v, 4);
   return !invalid;
 }
@@ -144,7 +154,7 @@ static void k_decrypt(byte msg[32], const byte *dk, const byte *ct) {
   k_ntt(acc, 1);
   k_decompress(v, ct + 960, 4);
   for (int i = 0; i < 256; i++)
-    v[i] = (KQ + v[i] - acc[i]) % KQ;
+    v[i] = k_reduce(KQ + v[i] - acc[i]);
   k_compress(msg, v, 1);
 }
 // Layout follows the input then output order in the JS adapter.

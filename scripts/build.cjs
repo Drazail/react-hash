@@ -53,14 +53,54 @@ async function buildWasmEntry() {
       plugins: [lazyKernels],
       outfile: "dist/core-wasm." + extension,
     });
+    // Both React entries share the hooks. Only their selected operations differ.
+    await build({
+      stdin: {
+        contents: [
+          'export * from "./src/Hash/Hooks/index.js";',
+          'export { useEncryptWasm as useEncrypt, useDecryptWasm as useDecrypt } from "./src/Hash/Hooks/useAead.js";',
+        ].join("\n"),
+        resolveDir: join(__dirname, ".."),
+      },
+      alias: { "react-hash/core": "react-hash/core/wasm", "react-hash/core.js": "react-hash/core/wasm" },
+      external: ["react", "react-hash/core/wasm", "react-hash/aead", "react-hash/crypto-react"],
+      bundle: true,
+      platform: "neutral",
+      format,
+      target: "es2020",
+      outfile: "dist/hooks-wasm." + extension,
+    });
   }
 }
 
-async function buildPackage() {
+const nodeByteProvider = {
+  name: "node-byte-provider",
+  setup(build) {
+    build.onResolve({ filter: /^\.\/aead-packet\.js$/ }, () => ({
+      path: "react-hash/src/bytes/aead-packet", external: true,
+    }));
+    build.onResolve({ filter: /\/host\.js$/ }, (args) => ({
+      path: join(args.resolveDir, args.path.replace(/host\.js$/, "host.node.js")),
+    }));
+    const directory = join(__dirname, "../src/bytes");
+    build.onResolve({ filter: /^\.\/platform\.js$/ }, (args) =>
+      args.resolveDir === directory ? { path: join(directory, "platform.node.js") } : undefined,
+    );
+  },
+};
+
+async function buildPackage(afterGenerate) {
   mkdirSync("dist", { recursive: true });
+  require("./algorithm-entries.cjs").generate(join(__dirname, "../dist/entries"));
   writeFileSync("dist/cipher-rounds.js", require("./generate-cipher-rounds.cjs")());
-  writeFileSync("dist/hash-rounds.js", require("./generate-hash-rounds.cjs")());
+  const rounds = require("./generate-hash-rounds.cjs")();
+  mkdirSync("dist/rounds", { recursive: true });
+  for (const [name, lines] of Object.entries(rounds)) {
+    writeFileSync("dist/rounds/" + name + ".js", lines.join("\n") + "\n");
+  }
+  writeFileSync("dist/hash-rounds.js", Object.keys(rounds).map(name => 'export * from "./rounds/' + name + '.js";').join("\n") + "\n");
   writeFileSync("dist/keccak-permutation.js", require("./generate-keccak.cjs")());
+  if (afterGenerate) afterGenerate();
   await build({
     entryPoints: Object.fromEntries(
       portableFamilies.map((name) => ["portable-" + name, "src/wasm/" + name + ".generated.js"]),
@@ -78,10 +118,11 @@ async function buildPackage() {
     entryPoints: {
       core: "core.js",
       aead: "src/bytes/aead.js",
+      "aead-packet": "src/bytes/aead-packet.js",
       "aead-wasm": "src/bytes/aead-wasm.js",
       "crypto-react": "src/bytes/crypto-react.js",
     },
-    external: ["react-hash/dist/wasm-backend.mjs", "react-hash/aead"],
+    external: ["react-hash/dist/wasm-backend.mjs", "react-hash/dist/wasm-cipher.mjs", "react-hash/aead", "react-hash/src/bytes/aead-packet"],
     bundle: true,
     platform: "node",
     format: "cjs",
@@ -89,24 +130,15 @@ async function buildPackage() {
     outExtension: { ".js": ".cjs" },
     plugins: [
       lazyKernels,
-      {
-        name: "node-byte-provider",
-        setup(build) {
-          build.onResolve({ filter: /\/host\.js$/ }, (args) => ({
-            path: join(args.resolveDir, args.path.replace(/host\.js$/, "host.node.js")),
-          }));
-          const directory = join(__dirname, "../src/bytes");
-          build.onResolve({ filter: /^\.\/platform\.js$/ }, (args) =>
-            args.resolveDir === directory ? { path: join(directory, "platform.node.js") } : undefined,
-          );
-        },
-      },
+      nodeByteProvider,
     ],
   });
   await buildWasmEntry();
+  await require("./build-algorithm-node.cjs")([nodeByteProvider]);
 }
 
-buildPackage().catch((error) => {
+module.exports = buildPackage;
+if (require.main === module) buildPackage().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

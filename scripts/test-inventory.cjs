@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { createHash, createHmac, hkdfSync, pbkdf2Sync } = require("node:crypto");
+const { signaturesAvailable, kemAvailable, argonAvailable } = require("./crypto-peers.cjs");
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
 
 test("forced JS and C reproduce NIST ACVP keygen, encapsulation and signature vectors", async () => {
@@ -273,7 +274,7 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
     ["ml-dsa-65", "generateMlDsa65KeyPair", "mlDsa65Sign", "mlDsa65Verify"],
     ["slh-dsa-shake-128s", "generateSlhDsaShake128sKeyPair", "slhDsaShake128sSign", "slhDsaShake128sVerify"],
   ])
-    test(entry + " " + profile + " context and peer exchange", async () => {
+    test(entry + " " + profile + " context and peer exchange", async (t) => {
       const crypto = require("node:crypto"),
         msg = Buffer.from("test"),
         ctx = Buffer.from("context");
@@ -281,11 +282,7 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
         sig = await api[sign](k.privateKey, msg, ctx);
       assert.equal(await api[verify](k.publicKey, msg, sig, ctx), true);
       assert.equal(await api[verify](k.publicKey, msg, sig), false);
-      if (
-        crypto.getHashes().length &&
-        Number(process.versions.node.split(".")[0]) >= 24 &&
-        crypto.encapsulate
-      ) {
+      await t.test("OpenSSL signature exchange", { skip: signaturesAvailable[profile] ? false : "Host lacks context-aware " + profile }, async () => {
         const peer = crypto.generateKeyPairSync(profile);
         const der = peer.publicKey.export({ type: "spki", format: "der" });
         const pk = crypto.createPublicKey({
@@ -296,7 +293,7 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
         assert.equal(crypto.verify(null, msg, { key: pk, context: ctx }, sig), true);
         const peerSig = crypto.sign(null, msg, { key: peer.privateKey, context: ctx });
         assert.equal(await api[verify](der.subarray(-k.publicKey.length), msg, peerSig, ctx), true);
-      }
+      });
       sig[sig.length - 1] ^= 1;
       assert.equal(await api[verify](k.publicKey, msg, sig, ctx), false);
       await assert.rejects(api[sign](k.privateKey, msg, Buffer.alloc(256)));
@@ -420,12 +417,12 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
     const key = c.createPrivateKey({ key: pair.privateKey, format: "jwk" });
     assert.equal(c.verify("sha256", msg, { ...pss, key }, await api.rsaPssSign(pair.privateKey, msg)), true);
   });
-  test(entry + " ML-KEM-768 encapsulation and implicit rejection", async () => {
+  test(entry + " ML-KEM-768 encapsulation and implicit rejection", async (t) => {
     const crypto = require("node:crypto");
     const { privateKey, publicKey } = await api.generateMlKem768KeyPair();
     const { ciphertext, sharedSecret } = await api.mlKem768Encapsulate(publicKey);
     assert.equal(hex(await api.mlKem768Decapsulate(privateKey, ciphertext)), hex(sharedSecret));
-    if (crypto.encapsulate) {
+    await t.test("OpenSSL KEM exchange", { skip: kemAvailable ? false : "Host lacks ML-KEM-768" }, async () => {
       const prefix = Buffer.from("308204b2300b0609608648016503040402038204a100", "hex");
       const peer = crypto.encapsulate(
         crypto.createPublicKey({ key: Buffer.concat([prefix, publicKey]), format: "der", type: "spki" }),
@@ -436,7 +433,7 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
         keys.publicKey.export({ type: "spki", format: "der" }).subarray(-1184),
       );
       assert.equal(hex(crypto.decapsulate(keys.privateKey, ours.ciphertext)), hex(ours.sharedSecret));
-    }
+    });
     ciphertext[2] ^= 4;
     const fallback = createHash("shake256", { outputLength: 32 })
       .update(privateKey.subarray(-32))
@@ -447,9 +444,8 @@ for (const entry of ["react-hash/core", "react-hash/core/wasm"]) {
     await assert.rejects(api.mlKem768Encapsulate(publicKey));
     await assert.rejects(api.mlKem768Decapsulate(privateKey, ciphertext.subarray(1)));
   });
-  test(entry + " Argon2id variable memory, tag sizes and segment boundaries", async () => {
+  test(entry + " Argon2id variable memory, tag sizes and segment boundaries", { skip: argonAvailable ? false : "Host lacks Argon2id" }, async () => {
     const { argon2Sync } = require("node:crypto");
-    if (!argon2Sync) return;
     const password = Buffer.alloc(13, 43),
       salt = Buffer.alloc(17, 91);
     for (const [memoryKiB, lanes, length] of [

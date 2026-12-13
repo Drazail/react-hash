@@ -1,0 +1,23 @@
+---
+name: react-hash
+description: Guides agents integrating or changing react-hash, including algorithm imports, React hooks, legacy API compatibility, crypto interoperability and backend performance.
+---
+
+# Working with react-hash
+
+## Using the package
+
+- Check the installed version's README, export map and declarations for supported profiles and argument order. For a single algorithm, use its public subpath, such as `react-hash/sha256` or `react-hash/hooks/sha256`. Use `react-hash/core` for React-free selectors and `react-hash/aead` for authenticated encryption. Select Wasm explicitly through a documented Wasm entry.
+- Use the binary APIs for byte inputs. Pass a typed view directly to preserve its offset and length. Passing a view's entire backing buffer can hash unrelated bytes. Use explicit encoding at text boundaries. Legacy `SHA3` means Keccak-512; select an explicit `SHA3-*` profile for standardized SHA-3.
+- Use the package's key-generation and encryption functions for fresh keys and packets. Randomness requires a secure host source. Use `verifyHmac` for full-tag verification. Follow the documented cleanup method for a prepared key, stream or HPKE context that your code creates.
+- Reactive digest hooks update from input setters. Action hooks return `[run, pending, error]`. Invoke `run` from the event that requests the operation, pass secrets per call, and await that call's promise for its own result. Displayed status follows the latest invocation.
+
+## Changing the package
+
+Keep the core stateless and the public API function-oriented. Scope mutable cryptographic state to an operation or explicit caller-owned context. The distributed runtime uses package-owned implementations and host APIs. React is the sole optional peer. This applies to generated JavaScript and Wasm as well as handwritten source. Keep independent implementations in development tooling and tests.
+
+Use the reference that matches the change.
+
+- For public functions, hooks, generated entries or packaging, follow [API and package compatibility](references/compatibility.md).
+- For primitives, wire formats, key handling or a milestone review, follow [cryptographic interoperability and review](references/verification.md).
+- For backend selection, Wasm thresholds or a speed claim, follow [runtime measurement](references/performance.md).

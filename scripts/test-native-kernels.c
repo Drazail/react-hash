@@ -13,6 +13,12 @@ unsigned char __stack_low[1], __stack_high[1];
 #if defined(TEST_PQ)
 #include "../src/wasm/pq.c"
 int main(void) {
+  // Includes noncanonical 12-bit decoded inputs and the largest ML-KEM accumulator.
+  for (u32 x = 0; x < (1u << 25); x++) {
+    assert(k_reduce(x) == x % KQ);
+    assert(k_quotient(x) == x / KQ);
+  }
+  assert(k_quotient(UINT32_MAX) == UINT32_MAX / KQ);
   byte *p = pq_io();
   for (int i = 0; i < 64; i++)
     p[i] = (byte)i;
@@ -60,6 +66,22 @@ int main(void) {
 #elif defined(TEST_DIGESTS)
 #include "../src/wasm/digests.c"
 int main(void) {
+  byte encoded_base[32], scalar[32], reference[32], result[32];
+  memset(encoded_base, 0x66, 32);
+  encoded_base[0] = 0x58;
+  ed_point base;
+  assert(point_unpack(&base, encoded_base));
+  for (int i = 0; i < 20; i++) {
+    memset(scalar, 0, 32);
+    if (i < 16) {
+      for (int j = 0; j < 4; j++) scalar[8*j] = (i >> j) & 1;
+    } else {
+      for (int j = 0; j < 32; j++) scalar[j] = (byte)(i * 17 + j * 61);
+    }
+    point_pack(reference, point_mul(scalar, base));
+    point_pack(result, point_mul_base(scalar));
+    assert(same_bytes(result, reference, 32));
+  }
   for (int id = 1; id <= 8; id++) {
     const int sizes[] = {0, 20, 32, 64, 32, 16, 20, 28, 32};
     byte *io = begin(id, sizes[id]);
@@ -90,7 +112,58 @@ int main(void) {
 }
 #elif defined(TEST_PUBLICKEY)
 #include "../src/wasm/publickey.c"
+#include "fixtures/rsa-keygen.h"
+
+static unsigned hex_digit(char c) {
+  return c <= '9' ? (unsigned)(c - '0') : (unsigned)(c - 'a' + 10);
+}
+
+static void decode_hex(byte *out, const char *hex) {
+  for (size_t i = 0; hex[2*i]; i++)
+    out[i] = (byte)(16*hex_digit(hex[2*i]) + hex_digit(hex[2*i+1]));
+}
+
+static void test_rsa_key_generation(void) {
+  enum { half = 128, width = 256, limbs = half / 4 };
+  byte *io = pq_io(), expected[7 * half];
+  const char *primes[] = {prime_p, prime_q};
+  for (int i = 0; i < 2; i++) {
+    decode_hex(io, primes[i]);
+    assert(rsa_sieve(limbs) == 1);
+    memset(io + half, 0, half);
+    assert(rsa_witness(limbs) == 2);  // zero is outside the usable witness range
+    io[width - 1] = 2;
+    assert(rsa_witness(limbs) == 1);
+  }
+  memset(io, 0xff, half);  // 2^1024 - 1 is divisible by 3
+  assert(rsa_sieve(limbs) == 0);
+  assert(rsa_witness(limbs) == 0);
+  decode_hex(io, prime_p);
+  decode_hex(io + half, prime_p);
+  assert(rsa_finish_key(limbs) == 0);
+  decode_hex(io + half, prime_q);
+  assert(rsa_finish_key(limbs) == 1);
+  decode_hex(expected, key_components);
+  for (size_t i = 0; i < sizeof(expected); i++)
+    assert(io[width + i] == expected[i]);
+
+  // Exercise the private primitive with those components and recover message 42.
+  memcpy(io, expected, width);
+  memset(io + width, 0, width);
+  io[2 * width - 1] = 42;
+  memcpy(io + 2 * width, expected + width, width);
+  decode_hex(io + 3 * width, prime_p);
+  decode_hex(io + 3 * width + half, prime_q);
+  memset(io + 4 * width, 1, 16);
+  assert(rsa_op(width / 4, 1) == 1);
+  memcpy(io + width, io + 4 * width + 16, width);
+  assert(rsa_op(width / 4, 0) == 1);
+  for (size_t i = 0; i < width - 1; i++) assert(io[2 * width + i] == 0);
+  assert(io[3 * width - 1] == 42);
+}
+
 int main(void) {
+  test_rsa_key_generation();
   byte *p = pq_io();
   int bits[] = {256, 384, 521};
   for (int i = 0; i < 3; i++) {
@@ -122,6 +195,13 @@ int main(void) {
 #include "../src/wasm/cipher.c"
 int main(void) {
   byte *p = pq_io();
+  // Every byte value in every lane of the parallel AES substitution.
+  for (int x = 0; x < 256; x++) {
+    byte state[16];
+    for (int i = 0; i < 16; i++) state[i] = (byte)(x + 17*i);
+    aes_sub_block(state);
+    for (int i = 0; i < 16; i++) assert(state[i] == aes_sub((byte)(x + 17*i)));
+  }
   memset(p, 42, 2048);
   for (int mode = 0; mode < 3; mode++)
     for (int n = 0; n < 130; n++) {

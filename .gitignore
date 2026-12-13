@@ -10,11 +10,20 @@ yarn.lock
 /build/
 /example/build/
 /example/react-hash-demo/
-coverage/
+/coverage/
 *.tgz
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+# Local Clang builds and coverage profiles
+*.o
+*.obj
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
 
 # Local configuration and diagnostics
 /plans/

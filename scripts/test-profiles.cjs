@@ -219,4 +219,49 @@ for (const suffix of ["", "/wasm"]) {
       await assert.rejects(core[prefix + "Agree"](pair.privateKey, Buffer.alloc(2 * size + 1)));
     }
   });
+  test(backend + " validates NIST curve keys at the DER import boundary", async () => {
+    for (const bits of [256, 384, 521]) {
+      const name = "P-" + bits, size = Math.ceil(bits / 8);
+      const peer = crypto.generateKeyPairSync("ec", {namedCurve: name});
+      const pub = peer.publicKey.export({type:"spki", format:"der"});
+      const priv = peer.privateKey.export({type:"pkcs8", format:"der"});
+      const point = core.importSpki(name, pub), scalar = core.importPkcs8(name, priv);
+      assert.deepEqual(await core["p"+bits+"PublicKey"](scalar), point);
+      const badPoint = Buffer.from(pub);
+      badPoint.fill(0, badPoint.length - 2 * size);
+      assert.throws(() => core.importSpki(name, badPoint));
+      for (const value of [0, 255]) {
+        const der = Buffer.from(priv), offset = der.indexOf(scalar);
+        assert.ok(offset >= 0);
+        der.fill(value, offset, offset + size);
+        assert.throws(() => core.importPkcs8(name, der));
+      }
+      const mismatch = Buffer.from(priv), offset = mismatch.indexOf(point);
+      assert.ok(offset >= 0, "OpenSSL includes the RFC 5915 public point");
+      mismatch.set((await core["generateP"+bits+"KeyPair"]()).publicKey, offset);
+      assert.throws(() => core.importPkcs8(name, mismatch));
+    }
+  });
+
+  test(backend + " rejects invalid lengths before snapshotting the input", async () => {
+    const key = rsa.publicKey.export({format:"jwk"}), secret = rsa.privateKey.export({format:"jwk"});
+    const invalid = new Uint8Array(1024);
+    // Track copies of this specific buffer without allocating a giant test input.
+    let copies = 0;
+    const original = Uint8Array.prototype.slice;
+    Uint8Array.prototype.slice = function (...args) {
+      if (this.buffer === invalid.buffer) copies++;
+      return original.apply(this, args);
+    };
+    try {
+      assert.equal(await core.ed25519Verify(new Uint8Array(32), invalid, invalid), false);
+      assert.equal(await core.p384Verify(new Uint8Array(97), invalid, invalid), false);
+      assert.equal(await core.rs256Verify(key, invalid, invalid), false);
+      assert.equal(await core.rsaPssVerify(key, invalid, invalid), false);
+      await assert.rejects(core.rsaOaepEncrypt(key, invalid));
+      await assert.rejects(core.rsaOaepDecrypt(secret, invalid));
+      assert.equal(copies, 0);
+    } finally { Uint8Array.prototype.slice = original; }
+  });
+
 }

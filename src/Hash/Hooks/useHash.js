@@ -1,24 +1,6 @@
-import React, { useState, useEffect } from "react";
-import hashString from "../JSHash.js";
-import CONSTANTS from "../../../Constants.js";
-const useHash = (
-  hashAlgo = CONSTANTS.HashAlgorithms.md5,
-  initialMessage = "hello World"
-) => {
-  const [Algo, setAlgo] = useState(hashAlgo);
-  const [message, setMessage] = useState(initialMessage);
-  const [hashed, setHashed] = useState();
-  useEffect(() => {
-    const hash = () =>
-      hashString(message, Algo)
-        .then((a) => setHashed(a))
-        .catch((er) => {
-          console.error(er);
-        });
-    hash();
-  }, [message, Algo]);
+import { JSHash } from "react-hash/core.js";
+import { useHashWith } from "./useHashWith.js";
 
-  return [hashed, setAlgo, setMessage];
-};
-
-export default useHash;
+export default function useHash(...args) {
+  return useHashWith(JSHash, ...args);
+}

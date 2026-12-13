@@ -8,12 +8,12 @@ zig cc --target=wasm32-freestanding -O3 -nostdlib -fno-builtin \
   hash.c -o hash.wasm
 ```
 
-From the repository root, rebuild the digest/KDF/25519, AEAD, P-256/P-384/P-521/RSA and post-quantum modules with Zig 0.14.1 and Binaryen 123. The second argument is the Binaryen npm distribution's `bin/wasm2js` executable. The portable JS uses the same package-owned C sources and the package's 32-bit Keccak permutation. The toolchain is build-only.
+From the repository root, rebuild the digest/KDF/25519, AEAD, P-256/P-384/P-521/RSA and post-quantum modules with Zig 0.14.1 and Binaryen 123. The second argument is the Binaryen npm distribution's `bin/wasm2js` executable. The build uses `wasm-dis` from the same directory to check that the compiled ML-KEM paths contain no integer division or remainder. It also checks the generated portable JavaScript. The portable JS uses the same package-owned C sources and the package's 32-bit Keccak permutation. The toolchain is build-only.
 
 ```sh
 node scripts/build-digests.cjs /path/to/zig /path/to/binaryen/bin/wasm2js
 npm run build
-npm test -- --runInBand
+npm run test:release
 ```
 
 The native smoke harness supports `TEST_CIPHER`, `TEST_DIGESTS`, `TEST_PUBLICKEY` and `TEST_PQ`. Select one family per build. The digest fixture uses a low-address arena to exercise the wasm32 ABI on native Linux.

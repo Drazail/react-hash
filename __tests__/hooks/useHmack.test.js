@@ -15,12 +15,14 @@ import {
  * setMessage == result.current[2]
  * setSecret == result.current[3]
  */
-test("should use hook", async () => {
+test("waits for an explicit secret", async () => {
   const { result } = renderHook(() => useHmac());
 
   expect(typeof result.current[1]).toBe("function");
   expect(typeof result.current[2]).toBe("function");
   expect(typeof result.current[3]).toBe("function");
+  expect(result.current[0]).toBeUndefined();
+  act(() => result.current[3]("SecretKey"));
   await waitFor(() =>
     expect(result.current[0]).toBe("12d7d6f9dc80359d60f1cdbae4502535")
   );
@@ -28,7 +30,7 @@ test("should use hook", async () => {
 
 test("should use initial message", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
   await waitFor(() =>
     expect(result.current[0]).toBe("7b216128808b283b9a88dd453f480e0c")
@@ -45,7 +47,7 @@ test("should use initial secret", async () => {
   });
 
 test("should update message", async () => {
-  const { result } = renderHook(() => useHmac(CONSTANTS.HmacAlgorithms.HmacMD5));
+  const { result } = renderHook(() => useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, undefined, "SecretKey"));
 
   await waitFor(() =>
     expect(result.current[0]).toBe("12d7d6f9dc80359d60f1cdbae4502535")
@@ -61,7 +63,7 @@ test("should update message", async () => {
 });
 
 test("should update secret", async () => {
-    const { result } = renderHook(() => useHmac(CONSTANTS.HmacAlgorithms.HmacMD5));
+    const { result } = renderHook(() => useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, undefined, "SecretKey"));
   
     await waitFor(() =>
       expect(result.current[0]).toBe("12d7d6f9dc80359d60f1cdbae4502535")
@@ -78,7 +80,7 @@ test("should update secret", async () => {
 
 test("should update algo", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -94,7 +96,7 @@ test("should update algo", async () => {
 
 test("should pass all test strings for MD5", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -110,7 +112,7 @@ test("should pass all test strings for MD5", async () => {
 
 test("should pass all test strings for HMAC-SHA-1", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -133,7 +135,7 @@ test("should pass all test strings for HMAC-SHA-1", async () => {
 
 test("should pass all test strings for HMAC-SHA-224", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -158,7 +160,7 @@ test("should pass all test strings for HMAC-SHA-224", async () => {
 
 test("should pass all test strings for HMAC-SHA-256", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -183,7 +185,7 @@ test("should pass all test strings for HMAC-SHA-256", async () => {
 
 test("should pass all test strings for HMAC-SHA-384", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>
@@ -208,7 +210,7 @@ test("should pass all test strings for HMAC-SHA-384", async () => {
 
 test("should pass all test strings for HMAC-SHA-512", async () => {
   const { result } = renderHook(() =>
-    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage")
+    useHmac(CONSTANTS.HmacAlgorithms.HmacMD5, "testMessage", "SecretKey")
   );
 
   await waitFor(() =>

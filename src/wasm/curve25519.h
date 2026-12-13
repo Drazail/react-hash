@@ -143,15 +143,6 @@ static ed_point identity(void) {
   ed_point p = {.y = one, .z = one};
   return p;
 }
-static ed_point basepoint(void) {
-  ed_point p = {.x = {{21786, 7755, 13698, 19121, 31532, 9396, 22565, 5731, 23657, 11704, 18423, 10001, 27658,
-                       19071, 29531, 7017, 8553}},
-                .y = {{26200, 19660, 6553, 13107, 26214, 19660, 6553, 13107, 26214, 19660, 6553, 13107, 26214,
-                       19660, 6553, 13107, 26214}},
-                .z = one};
-  p.t = fmul(p.x, p.y);
-  return p;
-}
 static ed_point point_add(ed_point a, ed_point b) {
   fe u = fmul(fsub(a.y, a.x), fsub(b.y, b.x)), v = fmul(fadd(a.y, a.x), fadd(b.y, b.x));
   fe c = fmul(fadd(ed_d, ed_d), fmul(a.t, b.t)), d = fmul(fadd(a.z, a.z), b.z);
@@ -187,6 +178,29 @@ static ed_point point_mul(const byte scalar[32], ed_point p) {
       }
     }
     acc = point_add(acc, selected);
+  }
+  return acc;
+}
+#include "ed25519-comb.h"
+
+// Column i uses scalar bits i, i+64, i+128 and i+192. The comb needs only
+// 64 doublings and the same table scan for public and secret scalars.
+static ed_point point_mul_base(const byte scalar[32]) {
+  ed_point acc = identity();
+  for (int i = 63; i >= 0; i--) {
+    u32 digit = 0;
+    for (int j = 0; j < 4; j++)
+      digit |= ((scalar[i / 8 + j * 8] >> (i % 8)) & 1u) << j;
+    ed_point selected = {.z = one};
+    for (u32 j = 0; j < 16; j++) {
+      u32 mask = 0u - (((j ^ digit) - 1u) >> 31);
+      for (int k = 0; k < 17; k++) {
+        selected.x.x[k] |= ed_base_comb[j][0][k] & mask;
+        selected.y.x[k] |= ed_base_comb[j][1][k] & mask;
+        selected.t.x[k] |= ed_base_comb[j][2][k] & mask;
+      }
+    }
+    acc = point_add(point_double(acc), selected);
   }
   return acc;
 }
@@ -239,7 +253,7 @@ static void reduce_scalar(byte out[32], const byte wide[64]) {
   }
 }
 void ed_reduce(void) { reduce_scalar(transfer + 64, transfer); }
-void ed_base(void) { point_pack(transfer + 32, point_mul(transfer, basepoint())); }
+void ed_base(void) { point_pack(transfer + 32, point_mul_base(transfer)); }
 void ed_response(void) {
   // r, challenge and expanded secret scalar are in adjacent slots.
   u32 digits[64] = {0};
@@ -270,6 +284,6 @@ int ed_check(void) {
     return 0;
   point_pack(out, point_add(r, point_mul(transfer + 96, a)));
   byte left[32];
-  point_pack(left, point_mul(s, basepoint()));
+  point_pack(left, point_mul_base(s));
   return same_bytes(left, out, 32);
 }

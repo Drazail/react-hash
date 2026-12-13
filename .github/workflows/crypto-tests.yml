@@ -1,0 +1,58 @@
+name: Crypto release checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - run: npm install
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-coverage
+          path: coverage/core.json
+
+  native-coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - run: sudo apt-get update && sudo apt-get install -y clang-18 llvm-18 libclang-rt-18-dev
+      - run: npm run test:coverage:native
+        env:
+          CC: clang-18
+          LLVM_COV: llvm-cov-18
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-coverage
+          path: coverage/native.json
+
+  interoperability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - run: npm install
+      - run: npm run test:release
+      - name: Verify Metro bundles from the packed release
+        run: |
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          consumer="$RUNNER_TEMP/algorithm-consumer"
+          tooling="$RUNNER_TEMP/metro-tooling"
+          npm install --prefix "$consumer" --ignore-scripts "$RUNNER_TEMP/$archive" react@19
+          npm install --prefix "$tooling" --ignore-scripts metro@0.88.2 metro-config@0.88.2
+          node scripts/test-metro-entries.cjs "$consumer" "$tooling"

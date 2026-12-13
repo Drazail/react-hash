@@ -1,6 +1,6 @@
 import lib from "../Hash/lib/index.js";
-import { createDigestModule } from "../wasm/digests.generated.js";
-import { runDigest, kernelMac } from "./extended-digests.js";
+import { create as createDigestModule } from "../wasm/ripemd160.generated.js";
+import { runDigest, kernelMac } from "./digest-kernel.js";
 import { encodeBytes, decodeBytes, wordBytes } from "./codecs.js";
 
 const { WordArray } = lib.lib;

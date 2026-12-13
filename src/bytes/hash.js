@@ -6,16 +6,10 @@ import WordArray from "../Hash/lib/core/WordArray.js";
 import { byteView, wordBytes } from "./codecs.js";
 import { equalTags } from "./platform.js";
 import { sha3Bits } from "../Hash/sha3-profiles.js";
-import { sha3Bytes, shakeBytes } from "../Hash/lib/sha3.js";
+import { sha3Bytes } from "../Hash/lib/sha3.js";
 import { extendedId, extendedDigest, portableRipemdMac } from "./extended-digests.js";
 
-export async function xofBytes(message, algorithm, outputLength) {
-  if (algorithm === "BLAKE3") {
-    if (outputLength === undefined) throw new RangeError("Specify the output length in bytes");
-    return extendedDigest(message, extendedId(algorithm), outputLength);
-  }
-  return shakeBytes(byteView(message), algorithm, outputLength);
-}
+export { xofBytes } from "./xof.js";
 
 export async function digestBytes(message, algorithm, options) {
   const id = extendedId(algorithm);

@@ -96,4 +96,4 @@ function sha512() {
   return [...code, "}"];
 }
 
-module.exports = () => [...md5(false), ...md5(true), ...sha1(), ...sha256(), ...sha512()].join("\n") + "\n";
+module.exports = () => ({ md5: [...md5(false), ...md5(true)], sha1: sha1(), sha256: sha256(), sha512: sha512() });

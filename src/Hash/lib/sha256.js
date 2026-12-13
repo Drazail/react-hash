@@ -4,7 +4,7 @@ import {
   WordArray,
   Hasher,
 } from './core/core.js';
-import { sha256Rounds } from "../../../dist/hash-rounds.js";
+import { sha256Rounds } from "../../../dist/rounds/sha256.js";
 
 // Initialization and round constants tables
 const H = [];

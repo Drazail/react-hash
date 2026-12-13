@@ -12,6 +12,12 @@ The [Open Source Guides](https://opensource.guide/) website has a collection of 
 
 As a reminder, all contributors are expected to adhere to the [Code of Conduct](https://github.com/Drazail/react-hash/blob/main/CODE_OF_CONDUCT.md).
 
+## Checking core coverage
+
+With Node 24 and the release suite's crypto providers available, run `npm install` and `npm run test:coverage`. This runs the Node and Jest suites against an instrumented temporary build and writes the per-file results and thresholds to `coverage/core.json`.
+
+Run `npm run test:coverage:native` on x86-64 Linux with Clang and llvm-cov on PATH. Use `CC` and `LLVM_COV` to select matching versioned executables. The four native C harnesses write their combined results to `coverage/native.json`. CI runs both checks on pushes and pull requests.
+
 ## Ways to Contribute
 
 If you are eager to start contributing code right away, we have a list of [good first issues](https://github.com/drazail/react-hash/labels/good%20first%20issue) that contain bugs which have a relatively limited scope. As you gain more experience and demonstrate a commitment to evolving React Hash, you may be granted issue management permissions in the repository.

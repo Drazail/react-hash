@@ -7,7 +7,7 @@ test("public entries resolve exclusively to this project, host APIs and optional
   for (const platform of ["browser", "node"]) {
     const { metafile } = buildSync({
       stdin: {
-        contents: ['react-hash', 'react-hash/core', 'react-hash/core/wasm', 'react-hash/aead', 'react-hash/aead/wasm', 'react-hash/crypto-react']
+        contents: ['react-hash', 'react-hash/core', 'react-hash/core/wasm', 'react-hash/hooks/wasm', 'react-hash/aead', 'react-hash/aead/wasm', 'react-hash/crypto-react']
           .map((name, index) => `export * as api${index} from "${name}";`)
           .join("\n"),
         resolveDir: process.cwd(),

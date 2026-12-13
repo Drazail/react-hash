@@ -142,6 +142,38 @@ static int p_setup(u32 profile) {
   setup_mod(&scalars, curve->order, curve->words);
   return 4 * curve->words;
 }
+// DER adapters provide SEC1 wire bytes (66-byte values for P-521).
+// Layout: optional private scalar, followed by an optional uncompressed point.
+int ec_validate_key(u32 profile, u32 has_private, u32 has_public) {
+  if ((profile != 256 && profile != 384 && profile != 521) ||
+      has_private > 1 || has_public > 1 || !(has_private | has_public)) return 0;
+  int width = p_setup(profile), size = (profile + 7) / 8;
+  byte *wire = pq_io();
+  byte scalar[EC_MAX_BYTES] = {0}, point[EC_MAX_POINT] = {0};
+  if (has_private) {
+    fe d;
+    memcpy(scalar + width - size, wire, size);
+    if (!scalar_read(&d, scalar)) return 0;
+    wire += size;
+  }
+  if (has_public) {
+    jac peer;
+    point[0] = wire[0];
+    for (int i = 0; i < 2; i++)
+      memcpy(point + 1 + i * width + width - size, wire + 1 + i * size, size);
+    if (!jac_read(&peer, point)) return 0;
+    // All three curves have cofactor one. Also bind any optional RFC 5915
+    // publicKey field to its private scalar before returning that scalar.
+    if (has_private) {
+      byte derived[EC_MAX_POINT];
+      if (!jac_pack(derived, jac_mul(generator(), scalar))) return 0;
+      u32 diff = 0;
+      for (int i = 0; i < 2 * width + 1; i++) diff |= point[i] ^ derived[i];
+      return diff == 0;
+    }
+  }
+  return 1;
+}
 int p256_public(u32 profile) {
   int width = p_setup(profile);
   byte *p = pq_io();

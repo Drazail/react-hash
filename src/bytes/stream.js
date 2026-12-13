@@ -2,7 +2,7 @@ import Hash from "../Hash/lib/index.js";
 import { SHA512_224Algo, SHA512_256Algo } from "../Hash/lib/sha512t.js";
 import { spongeStream } from "../Hash/lib/sha3.js";
 import { sha3Bits, shakeRate, checkXofLength } from "../Hash/sha3-profiles.js";
-import { beginDigest, digestLength, extendedId, kernelId } from "./extended-digests.js";
+import { createExtendedDigest, beginDigest, digestLength, extendedId, kernelId } from "./extended-digests.js";
 import { byteView, wordBytes } from "./codecs.js";
 
 const classes = new Map([
@@ -24,7 +24,7 @@ async function stateFor(algorithm, outputLength, factory) {
     const length = digestLength(id, outputLength);
     const module = factory
       ? await factory()
-      : (await import("../wasm/digests.generated.js")).createDigestModule();
+      : await createExtendedDigest(id);
     return beginDigest(module, id, length);
   }
   if (algorithm === "SHAKE128" || algorithm === "SHAKE256") {

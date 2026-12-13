@@ -1,6 +1,13 @@
 import type { ByteInput } from "./core.js";
 
 export type AeadProfile = "AES-128-GCM" | "AES-256-GCM" | "ChaCha20-Poly1305" | "XChaCha20-Poly1305";
+export interface PreparedAesGcmKey {
+  encrypt(plaintext: ByteInput, aad?: ByteInput): Promise<Uint8Array>;
+  decrypt(packet: ByteInput, aad?: ByteInput): Promise<Uint8Array>;
+  decryptBuffer(packet: ByteInput, aad?: ByteInput): Promise<ArrayBuffer>;
+  close(): void;
+}
+export function prepareAesGcmKey(profile: "AES-128-GCM" | "AES-256-GCM", key: ByteInput): Promise<PreparedAesGcmKey>;
 export const encryptWasm: typeof encrypt;
 export const decryptWasm: typeof decrypt;
 type RandomNonceProfile = Exclude<AeadProfile, "ChaCha20-Poly1305">;

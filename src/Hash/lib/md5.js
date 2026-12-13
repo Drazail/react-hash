@@ -5,7 +5,7 @@ import {
   Hasher,
 } from './core/core.js';
 
-import { md5Rounds, md5ByteRounds } from "../../../dist/hash-rounds.js";
+import { md5Rounds, md5ByteRounds } from "../../../dist/rounds/md5.js";
 
 /**
  * MD5 hash algorithm.

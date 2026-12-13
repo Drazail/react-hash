@@ -9,11 +9,12 @@ npm install react-hash
 | `react-hash` | Core functions, constants and React hooks. React 18.2+ (18.x) or 19.x. |
 | `react-hash/core` | Hashing, key derivation, key wrapping, signatures, key agreement, HPKE and authenticated streams. |
 | `react-hash/core/wasm` | Same core API with optional WebAssembly and a package-owned JS fallback. |
+| `react-hash/hooks/wasm` | Same React hooks, using the opt-in core and AEAD backends. |
 | `react-hash/aead` | Authenticated encryption, decryption and key generation. |
 | `react-hash/aead/wasm` | Same packet formats with optional WebAssembly. |
 | `react-hash/crypto-react` | Compatibility with crypto-react algorithm functions and encoders. |
 
-React is the only optional peer. All subpath entries above work without React. The following core examples share these definitions.
+React is the only optional peer. The core, AEAD and crypto-react entries work without React. The following core examples share these definitions.
 
 ```js
 import * as core from "react-hash/core";
@@ -23,6 +24,43 @@ const aad = core.decodeBytes("record-v1", "utf8");
 ```
 
 ## Hashing and HMAC
+
+### Per-algorithm imports
+
+Install `react-hash` once. Import `react-hash/<algorithm>` for a React-free module or `react-hash/hooks/<algorithm>` for its hooks. Each fixed profile selects its own implementation. The existing selector APIs and optional Wasm entries remain available.
+
+```js
+import { sha256 } from "react-hash/sha256";
+import { hmacSha256 } from "react-hash/hmac-sha256";
+import { randomBytes } from "react-hash/random";
+import { generateKey, encrypt } from "react-hash/aes128-gcm";
+import { useSha256 } from "react-hash/hooks/sha256";
+import { useEd25519Sign } from "react-hash/hooks/ed25519";
+import { useVerifyHmac } from "react-hash/hooks/useVerifyHmac";
+
+const bytes = Uint8Array.of(97, 98, 99);
+const digest = await sha256(bytes);
+const key = generateKey();
+const packet = await encrypt(key, bytes);
+const macKey = randomBytes(32);
+const tag = await hmacSha256(bytes, macKey);
+
+function useMessageCrypto(initialBytes) {
+  const [hash, setMessage] = useSha256(initialBytes);
+  const [sign, pending, error] = useEd25519Sign();
+  return { hash, setMessage, sign, pending, error };
+}
+```
+
+- **Hashes** · `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512`, `sha512-224`, `sha512-256`, `keccak512`, `sha3-224`, `sha3-256`, `sha3-384`, `sha3-512`, `ripemd160`, `blake2s`, `blake2b`, `blake3`, `shake128`, `shake256`. The function name replaces a hyphen with an underscore, e.g. `sha3_256`. Pass the output length in bytes as the second argument for SHAKE or an optional second argument for BLAKE. Digest functions return `Promise<Uint8Array>`. Digest hooks return `[digest, setMessage]` and accept the same output length.
+- **MACs** · `hmac-md5`, `hmac-sha1`, `hmac-sha224`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-keccak512`, `hmac-ripemd160`, `hmac-sha3-256`, `hmac-sha3-512`, `cshake128`, `cshake256`, `kmac128`, `kmac256`. HMAC functions take `(message, key)`, e.g. `hmacSha3_256(message, key)`.
+- **Key derivation** · `hkdf-sha256`, `hkdf-sha384`, `hkdf-sha512`, `pbkdf2`, `pbkdf2-sha256`, `pbkdf2-sha384`, `pbkdf2-sha512`, `argon2id`. A fixed PBKDF2 import takes `(password, salt, { iterations, length })`.
+- **Encryption** · `aes128-gcm`, `aes256-gcm`, `chacha20-poly1305`, `xchacha20-poly1305`, `aes-kw`, `aes-kwp`, `aes-wrap`, `secretstream`. Fixed encryption and wrapping imports omit the profile argument.
+- **Public keys** · `x25519`, `ed25519`, `p256`, `p384`, `p521`, `rs256`, `rsa-pss`, `ps256`, `ps384`, `ps512`, `rsa-oaep-256`, `ml-kem768`, `ml-dsa65`, `slh-dsa-shake128s`. Use the named operations shown below for each family. The `ps256`, `ps384` and `ps512` imports bind the PSS profile for key generation, signing and verification.
+- **HPKE** · `hpke` accepts a suite. Use `hpke-<lowercase suite>` to bind any supported suite, e.g. `react-hash/hpke-p-256-hkdf-sha256-aes-128-gcm`. The fixed operations omit the suite argument.
+- **Utilities** · `codecs`, `random`, `key-formats`.
+
+Every existing named hook also has an individual import at `react-hash/hooks/<hookName>`, including `useHash`, `useEncryptWasm` and `useCryptoAction`. Algorithm action hooks return `[run, pending, error]`. Generic selector hooks retain the implementations for the algorithms they accept.
 
 ```js
 const digest = await core.JSHash("hello", core.CONSTANTS.HashAlgorithms.sha256);
@@ -142,7 +180,7 @@ const der = core.p256SignatureToDer(await core.p256Sign(privateKey, message));
 await core.p256Verify(publicKey, message, core.p256SignatureFromDer(der));
 ```
 
-SPKI and PKCS#8 support Ed25519, X25519, P-256, P-384 and P-521. Signature conversion helpers accept P-256.
+SPKI and PKCS#8 support Ed25519, X25519, P-256, P-384 and P-521. NIST curve imports validate point membership, private scalar range and any embedded public key against its private scalar. Signature conversion helpers accept P-256.
 
 ### RSA
 
@@ -178,7 +216,7 @@ const signature = await sign(signer.privateKey, message, aad);
 await verify(signer.publicKey, message, signature, aad);
 ```
 
-The final signing and verification argument is optional context data. SLH-DSA signing can occupy the calling thread for seconds. The package-owned cryptographic implementations await independent review.
+The final signing and verification argument is optional context data. SLH-DSA signing can occupy the calling thread for seconds.
 
 ## Recipient encryption (HPKE)
 
@@ -237,6 +275,22 @@ await decrypt("ChaCha20-Poly1305", sender.exportKey(), record);
 ```
 
 Packets contain `nonce || ciphertext || tag` with a 16-byte tag. Pass the same profile, key and optional associated data when decrypting. Authentication failure rejects.
+
+Prepare an AES key once for repeated operations. The handle reuses a non-extractable Web Crypto key on supported hosts and owns a private copy on portable hosts.
+
+```js
+import { prepareAesGcmKey } from "react-hash/aead";
+
+const aes = await prepareAesGcmKey("AES-128-GCM", key);
+try {
+  const packet = await aes.encrypt(message, aad);
+  const plaintext = new Uint8Array(await aes.decryptBuffer(packet, aad));
+} finally {
+  aes.close();
+}
+```
+
+`aes.decrypt(packet, aad)` returns a `Uint8Array`. `aes.decryptBuffer(packet, aad)` returns an `ArrayBuffer` and passes through the host’s decryption Promise on Web Crypto. Closing the handle rejects new operations and lets in-flight operations finish.
 
 - `AES-128-GCM` and `AES-256-GCM` use a random 12-byte nonce and a 16- or 32-byte key. Supported hosts use Web Crypto.
 - `XChaCha20-Poly1305` uses a 32-byte key and a random 24-byte nonce.
@@ -301,6 +355,54 @@ function useMessageCrypto(text, secret) {
 }
 ```
 
-Digest values start as `undefined`. Setters return `void` and update the algorithm, message, then secret in tuple order. `useHash()` defaults to MD5 and `"hello World"`. The overload of `useHmac` that supplies the public default `"SecretKey"` is deprecated. Pass an explicit secret.
+Digest values start as `undefined`. Setters return `void` and update the algorithm, message, then secret in tuple order. `useHash()` defaults to MD5 and `"hello World"`. `useHmac` produces a tag only after you pass a secret or call `setSecret`. Earlier versions used the public default `"SecretKey"` when the key was omitted. Verify existing tags with their original key during migration and use a private key for new tags. Pending or failed computations expose `undefined`.
 
 Call `seal(profile, key, plaintext, aad?)` or `open(profile, key, packet, aad?)` from an event handler. Their promises return the result. Pending and error reflect the latest invocation.
+
+### Byte digests
+
+```jsx
+import { useDigestBytes, useXofBytes } from "react-hash";
+
+function useMessageDigests(initialBytes) {
+  const [digest, setAlgorithm, setBytes, setOutputLength] = useDigestBytes("BLAKE3", initialBytes, 32);
+  const [output, setXof, setInput, setLength] = useXofBytes("SHAKE256", initialBytes, 64);
+  return { digest, setAlgorithm, setBytes, setOutputLength, output, setXof, setInput, setLength };
+}
+```
+
+Pass initial values once, then use the setters to change them. Supply a new byte view when its contents change. An omitted message leaves the result `undefined`. An empty view hashes the empty message. `useDigestBytes` defaults to SHA-256. The optional output length applies to BLAKE2 and BLAKE3. `useXofBytes` defaults to SHAKE256 with 32 output bytes.
+
+### Action hooks
+
+For every other core or AEAD function, prefix its name with `use` and capitalize the first letter. For example, `ed25519Sign` becomes `useEd25519Sign`, `randomBytes` becomes `useRandomBytes`, and `prepareAesGcmKey` becomes `usePrepareAesGcmKey`. Use `useHmacBatch` for `JSHmacBatch`. The compatibility adapter's `hash` and `hmac` are available as `useCryptoReactHash` and `useCryptoReactHmac`.
+
+```jsx
+import { useEd25519Sign } from "react-hash";
+
+function SignButton({ seed, message, onSignature, onError }) {
+  const [sign, pending] = useEd25519Sign();
+  return <button disabled={pending} onClick={() => sign(seed, message).then(onSignature, onError)}>Sign</button>;
+}
+```
+
+Each action returns `[run, pending, error]`. Call `run` with the function's original arguments. It returns a Promise, including for synchronous utilities. Each call receives its own result or rejection. The latest invocation controls the displayed pending and error state. The caller owns returned keys, streams and HPKE contexts and calls their documented cleanup methods.
+
+```jsx
+import { useDigestBytes, useDecrypt } from "react-hash/hooks/wasm";
+import { useCryptoAction } from "react-hash";
+import { Encoders } from "react-hash/crypto-react";
+
+function usePacketCrypto(initialBytes) {
+  const [digest, setAlgorithm, setBytes] = useDigestBytes("SHA-512", initialBytes);
+  const [decrypt, pending, error] = useDecrypt();
+  const [parseHex] = useCryptoAction(Encoders.hex.parse);
+  return { digest, setAlgorithm, setBytes, decrypt, pending, error, parseHex };
+}
+```
+
+`useCryptoAction(fn)` also wraps an existing callable, including a bound handle method. Pass a stable function to keep the returned action stable across renders.
+
+## Agent skill
+
+For package-specific guidance, point your agent at `node_modules/react-hash/.agents/skills/react-hash/SKILL.md`. To install the skill in your project, copy the entire `react-hash` skill directory into your project's `.agents/skills/`. [Read the skill](.agents/skills/react-hash/SKILL.md).

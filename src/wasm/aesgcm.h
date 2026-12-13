@@ -45,14 +45,69 @@ static void aes_keys(byte round[240], const byte *key, int width) {
       round[i + j] = round[i + j - width] ^ t[j];
   }
 }
+// Each bit plane holds one bit from each of the 16 state bytes. Evaluate the
+// substitution using XOR and AND only. The basis is GF(16)[z]/(z²+z+8),
+// with GF(16) reduced by t⁴+t+1; the AES polynomial generator maps to t*z.
+typedef struct {
+  u32 a, b, c, d;
+} aes_gf16;
+static aes_gf16 gf16_mul(aes_gf16 x, aes_gf16 y) {
+  u32 c0 = x.a & y.a;
+  u32 c1 = (x.a & y.b) ^ (x.b & y.a);
+  u32 c2 = (x.a & y.c) ^ (x.b & y.b) ^ (x.c & y.a);
+  u32 c3 = (x.a & y.d) ^ (x.b & y.c) ^ (x.c & y.b) ^ (x.d & y.a);
+  u32 c4 = (x.b & y.d) ^ (x.c & y.c) ^ (x.d & y.b);
+  u32 c5 = (x.c & y.d) ^ (x.d & y.c), c6 = x.d & y.d;
+  return (aes_gf16){c0 ^ c4, c1 ^ c4 ^ c5, c2 ^ c5 ^ c6, c3 ^ c6};
+}
+static aes_gf16 gf16_inverse(aes_gf16 x) {
+  // Algebraic normal form of x^14, also maps zero to zero.
+  u32 a = x.a, b = x.b, c = x.c, d = x.d;
+  u32 ab = a & b, ac = a & c, ad = a & d, bc = b & c, bd = b & d, cd = c & d;
+  return (aes_gf16){a ^ b ^ c ^ ac ^ bc ^ (ab & c) ^ d ^ (bc & d), ab ^ ac ^ bc ^ d ^ bd ^ (ab & d),
+                    ab ^ c ^ ac ^ d ^ ad ^ (ac & d), b ^ c ^ d ^ ad ^ bd ^ cd ^ (bc & d)};
+}
+static void aes_sub_block(byte state[16]) {
+  u32 w[4], q[8];
+  const u32 low = 0x01010101u, lanes = 0x0f0f0f0fu;
+  __builtin_memcpy(w, state, 16);
+  for (int i = 0; i < 8; i++)
+    q[i] = ((w[0] >> i) & low) | (((w[1] >> i) & low) << 1) | (((w[2] >> i) & low) << 2) |
+           (((w[3] >> i) & low) << 3);
+  aes_gf16 x = {q[0] ^ q[5] ^ q[7], q[2], q[2] ^ q[3] ^ q[4] ^ q[5] ^ q[6] ^ q[7], q[3] ^ q[4]};
+  aes_gf16 y = {q[4] ^ q[5] ^ q[6], q[1] ^ q[4] ^ q[6] ^ q[7], q[2] ^ q[3] ^ q[5] ^ q[7], q[5] ^ q[7]};
+  // Norm(x+y*z) = x² + x*y + 8*y². Multiply its inverse by the conjugate.
+  aes_gf16 xy = gf16_mul(x, y);
+  aes_gf16 inv = gf16_inverse((aes_gf16){xy.a ^ x.a ^ x.c ^ y.c, xy.b ^ x.c ^ y.b ^ y.c ^ y.d,
+                                         xy.c ^ x.b ^ x.d ^ y.b, xy.d ^ x.d ^ y.a ^ y.c ^ y.d});
+  aes_gf16 lo = gf16_mul((aes_gf16){x.a ^ y.a, x.b ^ y.b, x.c ^ y.c, x.d ^ y.d}, inv);
+  aes_gf16 hi = gf16_mul(y, inv);
+  // Convert back to the AES basis and apply its affine transform (constant 0x63).
+  q[0] = lo.a ^ lo.c ^ hi.c ^ lanes;
+  q[1] = lo.a ^ lo.b ^ lo.c ^ lo.d ^ hi.a ^ hi.b ^ lanes;
+  q[2] = lo.a ^ lo.d ^ hi.b ^ hi.c;
+  q[3] = lo.a ^ lo.c ^ hi.b;
+  q[4] = lo.a ^ lo.b ^ lo.d ^ hi.a ^ hi.b;
+  q[5] = lo.b ^ lo.c ^ lo.d ^ hi.b ^ hi.c ^ hi.d ^ lanes;
+  q[6] = hi.a ^ hi.c ^ hi.d ^ lanes;
+  q[7] = lo.b ^ lo.c;
+  for (int j = 0; j < 4; j++) {
+    u32 word = 0;
+    for (int i = 0; i < 8; i++)
+      word |= ((q[i] >> j) & low) << i;
+    w[j] = word;
+  }
+  __builtin_memcpy(state, w, 16);
+}
 static void aes_encrypt(byte out[16], const byte in[16], const byte round[240], int rounds) {
   byte s[16], t[16];
   for (int i = 0; i < 16; i++)
     s[i] = in[i] ^ round[i];
   for (int r = 1; r <= rounds; r++) {
+    aes_sub_block(s);
     for (int i = 0; i < 16; i++) {
       int row = i % 4, col = i / 4;
-      t[i] = aes_sub(s[((col + row) % 4) * 4 + row]);
+      t[i] = s[((col + row) % 4) * 4 + row];
     }
     if (r < rounds)
       for (int j = 0; j < 16; j += 4) {
@@ -67,22 +122,32 @@ static void aes_encrypt(byte out[16], const byte in[16], const byte round[240], 
   }
   memcpy(out, s, 16);
 }
+static u32 ghash_word(const byte *p) {
+  return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
+}
 static void ghash(byte y[16], const byte h[16], const byte *data, u32 n) {
   while (n) {
     u32 take = n < 16 ? n : 16;
     for (u32 i = 0; i < take; i++)
       y[i] ^= data[i];
-    byte z[16] = {0}, v[16];
-    memcpy(v, h, 16);
-    for (int i = 0; i < 128; i++) {
-      u32 bit = (y[i / 8] >> (7 - i % 8)) & 1, lsb = v[15] & 1;
-      for (int j = 0; j < 16; j++)
-        z[j] ^= v[j] & (0u - bit);
-      for (int j = 15; j > 0; j--)
-        v[j] = (v[j] >> 1) | (v[j - 1] << 7);
-      v[0] = (v[0] >> 1) ^ (0xe1 & (0u - lsb));
+    u32 a = ghash_word(h), b = ghash_word(h + 4), c = ghash_word(h + 8), d = ghash_word(h + 12);
+    u32 z[4] = {0};
+    for (int i = 0; i < 16; i += 4) {
+      u32 bits = ghash_word(y + i);
+      for (int j = 0; j < 32; j++, bits <<= 1) {
+        u32 mask = 0u - (bits >> 31), reduce = 0xe1000000u & (0u - (d & 1u));
+        z[0] ^= a & mask;
+        z[1] ^= b & mask;
+        z[2] ^= c & mask;
+        z[3] ^= d & mask;
+        d = (d >> 1) | (c << 31);
+        c = (c >> 1) | (b << 31);
+        b = (b >> 1) | (a << 31);
+        a = (a >> 1) ^ reduce;
+      }
     }
-    memcpy(y, z, 16);
+    for (int i = 0; i < 16; i++)
+      y[i] = z[i / 4] >> (24 - 8 * (i % 4));
     data += take;
     n -= take;
   }

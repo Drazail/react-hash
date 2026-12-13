@@ -4,6 +4,10 @@
   "description": "A hashing library for react",
   "version": "0.1.1",
   "private": false,
+  "sideEffects": [
+    "./dist/**/*.cjs",
+    "./dist/*.mjs"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Drazail/react-hash.git",
@@ -32,10 +36,12 @@
   "deprecated": false,
   "license": "Apache-2.0",
   "files": [
+    ".agents/skills/react-hash/",
     "index.js",
     "core.js",
     "Constants.js",
     "index.d.ts",
+    "hooks.d.ts",
     "core.d.ts",
     "aead.d.ts",
     "aead-wasm.d.ts",
@@ -45,7 +51,10 @@
     "dist/*.mjs",
     "dist/hash-rounds.js",
     "dist/cipher-rounds.js",
-    "dist/keccak-permutation.js"
+    "dist/keccak-permutation.js",
+    "dist/rounds/",
+    "dist/entries/",
+    "dist/entries-node/"
   ],
   "exports": {
     ".": {
@@ -67,6 +76,11 @@
       "node": "./dist/crypto-react.cjs",
       "default": "./src/bytes/crypto-react.js"
     },
+    "./hooks/wasm": {
+      "types": "./hooks.d.ts",
+      "require": "./dist/hooks-wasm.cjs",
+      "default": "./dist/hooks-wasm.mjs"
+    },
     "./aead/wasm": {
       "types": "./aead-wasm.d.ts",
       "node": "./dist/aead-wasm.cjs",
@@ -77,8 +91,372 @@
       "node": "./dist/aead.cjs",
       "default": "./src/bytes/aead.js"
     },
+    "./aes-kw": {
+      "types": "./dist/entries/aes-kw.d.ts",
+      "node": "./dist/entries-node/aes-kw.cjs",
+      "default": "./dist/entries/aes-kw.js"
+    },
+    "./aes-kwp": {
+      "types": "./dist/entries/aes-kwp.d.ts",
+      "node": "./dist/entries-node/aes-kwp.cjs",
+      "default": "./dist/entries/aes-kwp.js"
+    },
+    "./aes-wrap": {
+      "types": "./dist/entries/aes-wrap.d.ts",
+      "node": "./dist/entries-node/aes-wrap.cjs",
+      "default": "./dist/entries/aes-wrap.js"
+    },
+    "./aes128-gcm": {
+      "types": "./dist/entries/aes128-gcm.d.ts",
+      "node": "./dist/entries-node/aes128-gcm.cjs",
+      "default": "./dist/entries/aes128-gcm.js"
+    },
+    "./aes256-gcm": {
+      "types": "./dist/entries/aes256-gcm.d.ts",
+      "node": "./dist/entries-node/aes256-gcm.cjs",
+      "default": "./dist/entries/aes256-gcm.js"
+    },
+    "./argon2id": {
+      "types": "./dist/entries/argon2id.d.ts",
+      "node": "./dist/entries-node/argon2id.cjs",
+      "default": "./dist/entries/argon2id.js"
+    },
+    "./blake2b": {
+      "types": "./dist/entries/blake2b.d.ts",
+      "node": "./dist/entries-node/blake2b.cjs",
+      "default": "./dist/entries/blake2b.js"
+    },
+    "./blake2s": {
+      "types": "./dist/entries/blake2s.d.ts",
+      "node": "./dist/entries-node/blake2s.cjs",
+      "default": "./dist/entries/blake2s.js"
+    },
+    "./blake3": {
+      "types": "./dist/entries/blake3.d.ts",
+      "node": "./dist/entries-node/blake3.cjs",
+      "default": "./dist/entries/blake3.js"
+    },
+    "./chacha20-poly1305": {
+      "types": "./dist/entries/chacha20-poly1305.d.ts",
+      "node": "./dist/entries-node/chacha20-poly1305.cjs",
+      "default": "./dist/entries/chacha20-poly1305.js"
+    },
+    "./codecs": {
+      "types": "./dist/entries/codecs.d.ts",
+      "node": "./dist/entries-node/codecs.cjs",
+      "default": "./dist/entries/codecs.js"
+    },
+    "./cshake128": {
+      "types": "./dist/entries/cshake128.d.ts",
+      "node": "./dist/entries-node/cshake128.cjs",
+      "default": "./dist/entries/cshake128.js"
+    },
+    "./cshake256": {
+      "types": "./dist/entries/cshake256.d.ts",
+      "node": "./dist/entries-node/cshake256.cjs",
+      "default": "./dist/entries/cshake256.js"
+    },
+    "./ed25519": {
+      "types": "./dist/entries/ed25519.d.ts",
+      "node": "./dist/entries-node/ed25519.cjs",
+      "default": "./dist/entries/ed25519.js"
+    },
+    "./hkdf-sha256": {
+      "types": "./dist/entries/hkdf-sha256.d.ts",
+      "node": "./dist/entries-node/hkdf-sha256.cjs",
+      "default": "./dist/entries/hkdf-sha256.js"
+    },
+    "./hkdf-sha384": {
+      "types": "./dist/entries/hkdf-sha384.d.ts",
+      "node": "./dist/entries-node/hkdf-sha384.cjs",
+      "default": "./dist/entries/hkdf-sha384.js"
+    },
+    "./hkdf-sha512": {
+      "types": "./dist/entries/hkdf-sha512.d.ts",
+      "node": "./dist/entries-node/hkdf-sha512.cjs",
+      "default": "./dist/entries/hkdf-sha512.js"
+    },
+    "./hmac-keccak512": {
+      "types": "./dist/entries/hmac-keccak512.d.ts",
+      "node": "./dist/entries-node/hmac-keccak512.cjs",
+      "default": "./dist/entries/hmac-keccak512.js"
+    },
+    "./hmac-md5": {
+      "types": "./dist/entries/hmac-md5.d.ts",
+      "node": "./dist/entries-node/hmac-md5.cjs",
+      "default": "./dist/entries/hmac-md5.js"
+    },
+    "./hmac-ripemd160": {
+      "types": "./dist/entries/hmac-ripemd160.d.ts",
+      "node": "./dist/entries-node/hmac-ripemd160.cjs",
+      "default": "./dist/entries/hmac-ripemd160.js"
+    },
+    "./hmac-sha1": {
+      "types": "./dist/entries/hmac-sha1.d.ts",
+      "node": "./dist/entries-node/hmac-sha1.cjs",
+      "default": "./dist/entries/hmac-sha1.js"
+    },
+    "./hmac-sha224": {
+      "types": "./dist/entries/hmac-sha224.d.ts",
+      "node": "./dist/entries-node/hmac-sha224.cjs",
+      "default": "./dist/entries/hmac-sha224.js"
+    },
+    "./hmac-sha256": {
+      "types": "./dist/entries/hmac-sha256.d.ts",
+      "node": "./dist/entries-node/hmac-sha256.cjs",
+      "default": "./dist/entries/hmac-sha256.js"
+    },
+    "./hmac-sha3-256": {
+      "types": "./dist/entries/hmac-sha3-256.d.ts",
+      "node": "./dist/entries-node/hmac-sha3-256.cjs",
+      "default": "./dist/entries/hmac-sha3-256.js"
+    },
+    "./hmac-sha3-512": {
+      "types": "./dist/entries/hmac-sha3-512.d.ts",
+      "node": "./dist/entries-node/hmac-sha3-512.cjs",
+      "default": "./dist/entries/hmac-sha3-512.js"
+    },
+    "./hmac-sha384": {
+      "types": "./dist/entries/hmac-sha384.d.ts",
+      "node": "./dist/entries-node/hmac-sha384.cjs",
+      "default": "./dist/entries/hmac-sha384.js"
+    },
+    "./hmac-sha512": {
+      "types": "./dist/entries/hmac-sha512.d.ts",
+      "node": "./dist/entries-node/hmac-sha512.cjs",
+      "default": "./dist/entries/hmac-sha512.js"
+    },
+    "./hpke": {
+      "types": "./dist/entries/hpke.d.ts",
+      "node": "./dist/entries-node/hpke.cjs",
+      "default": "./dist/entries/hpke.js"
+    },
+    "./hpke-mlkem768-x25519-hkdf-sha256-chacha20poly1305-draft05": {
+      "types": "./dist/entries/hpke-mlkem768-x25519-hkdf-sha256-chacha20poly1305-draft05.d.ts",
+      "node": "./dist/entries-node/hpke-mlkem768-x25519-hkdf-sha256-chacha20poly1305-draft05.cjs",
+      "default": "./dist/entries/hpke-mlkem768-x25519-hkdf-sha256-chacha20poly1305-draft05.js"
+    },
+    "./hpke-p-256-hkdf-sha256-aes-128-gcm": {
+      "types": "./dist/entries/hpke-p-256-hkdf-sha256-aes-128-gcm.d.ts",
+      "node": "./dist/entries-node/hpke-p-256-hkdf-sha256-aes-128-gcm.cjs",
+      "default": "./dist/entries/hpke-p-256-hkdf-sha256-aes-128-gcm.js"
+    },
+    "./hpke-x25519-hkdf-sha256-aes-128-gcm": {
+      "types": "./dist/entries/hpke-x25519-hkdf-sha256-aes-128-gcm.d.ts",
+      "node": "./dist/entries-node/hpke-x25519-hkdf-sha256-aes-128-gcm.cjs",
+      "default": "./dist/entries/hpke-x25519-hkdf-sha256-aes-128-gcm.js"
+    },
+    "./hpke-x25519-hkdf-sha256-chacha20poly1305": {
+      "types": "./dist/entries/hpke-x25519-hkdf-sha256-chacha20poly1305.d.ts",
+      "node": "./dist/entries-node/hpke-x25519-hkdf-sha256-chacha20poly1305.cjs",
+      "default": "./dist/entries/hpke-x25519-hkdf-sha256-chacha20poly1305.js"
+    },
+    "./keccak512": {
+      "types": "./dist/entries/keccak512.d.ts",
+      "node": "./dist/entries-node/keccak512.cjs",
+      "default": "./dist/entries/keccak512.js"
+    },
+    "./key-formats": {
+      "types": "./dist/entries/key-formats.d.ts",
+      "node": "./dist/entries-node/key-formats.cjs",
+      "default": "./dist/entries/key-formats.js"
+    },
+    "./kmac128": {
+      "types": "./dist/entries/kmac128.d.ts",
+      "node": "./dist/entries-node/kmac128.cjs",
+      "default": "./dist/entries/kmac128.js"
+    },
+    "./kmac256": {
+      "types": "./dist/entries/kmac256.d.ts",
+      "node": "./dist/entries-node/kmac256.cjs",
+      "default": "./dist/entries/kmac256.js"
+    },
+    "./md5": {
+      "types": "./dist/entries/md5.d.ts",
+      "node": "./dist/entries-node/md5.cjs",
+      "default": "./dist/entries/md5.js"
+    },
+    "./ml-dsa65": {
+      "types": "./dist/entries/ml-dsa65.d.ts",
+      "node": "./dist/entries-node/ml-dsa65.cjs",
+      "default": "./dist/entries/ml-dsa65.js"
+    },
+    "./ml-kem768": {
+      "types": "./dist/entries/ml-kem768.d.ts",
+      "node": "./dist/entries-node/ml-kem768.cjs",
+      "default": "./dist/entries/ml-kem768.js"
+    },
+    "./p256": {
+      "types": "./dist/entries/p256.d.ts",
+      "node": "./dist/entries-node/p256.cjs",
+      "default": "./dist/entries/p256.js"
+    },
+    "./p384": {
+      "types": "./dist/entries/p384.d.ts",
+      "node": "./dist/entries-node/p384.cjs",
+      "default": "./dist/entries/p384.js"
+    },
+    "./p521": {
+      "types": "./dist/entries/p521.d.ts",
+      "node": "./dist/entries-node/p521.cjs",
+      "default": "./dist/entries/p521.js"
+    },
+    "./pbkdf2": {
+      "types": "./dist/entries/pbkdf2.d.ts",
+      "node": "./dist/entries-node/pbkdf2.cjs",
+      "default": "./dist/entries/pbkdf2.js"
+    },
+    "./pbkdf2-sha256": {
+      "types": "./dist/entries/pbkdf2-sha256.d.ts",
+      "node": "./dist/entries-node/pbkdf2-sha256.cjs",
+      "default": "./dist/entries/pbkdf2-sha256.js"
+    },
+    "./pbkdf2-sha384": {
+      "types": "./dist/entries/pbkdf2-sha384.d.ts",
+      "node": "./dist/entries-node/pbkdf2-sha384.cjs",
+      "default": "./dist/entries/pbkdf2-sha384.js"
+    },
+    "./pbkdf2-sha512": {
+      "types": "./dist/entries/pbkdf2-sha512.d.ts",
+      "node": "./dist/entries-node/pbkdf2-sha512.cjs",
+      "default": "./dist/entries/pbkdf2-sha512.js"
+    },
+    "./ps256": {
+      "types": "./dist/entries/ps256.d.ts",
+      "node": "./dist/entries-node/ps256.cjs",
+      "default": "./dist/entries/ps256.js"
+    },
+    "./ps384": {
+      "types": "./dist/entries/ps384.d.ts",
+      "node": "./dist/entries-node/ps384.cjs",
+      "default": "./dist/entries/ps384.js"
+    },
+    "./ps512": {
+      "types": "./dist/entries/ps512.d.ts",
+      "node": "./dist/entries-node/ps512.cjs",
+      "default": "./dist/entries/ps512.js"
+    },
+    "./random": {
+      "types": "./dist/entries/random.d.ts",
+      "node": "./dist/entries-node/random.cjs",
+      "default": "./dist/entries/random.js"
+    },
+    "./ripemd160": {
+      "types": "./dist/entries/ripemd160.d.ts",
+      "node": "./dist/entries-node/ripemd160.cjs",
+      "default": "./dist/entries/ripemd160.js"
+    },
+    "./rs256": {
+      "types": "./dist/entries/rs256.d.ts",
+      "node": "./dist/entries-node/rs256.cjs",
+      "default": "./dist/entries/rs256.js"
+    },
+    "./rsa-oaep-256": {
+      "types": "./dist/entries/rsa-oaep-256.d.ts",
+      "node": "./dist/entries-node/rsa-oaep-256.cjs",
+      "default": "./dist/entries/rsa-oaep-256.js"
+    },
+    "./rsa-pss": {
+      "types": "./dist/entries/rsa-pss.d.ts",
+      "node": "./dist/entries-node/rsa-pss.cjs",
+      "default": "./dist/entries/rsa-pss.js"
+    },
+    "./secretstream": {
+      "types": "./dist/entries/secretstream.d.ts",
+      "node": "./dist/entries-node/secretstream.cjs",
+      "default": "./dist/entries/secretstream.js"
+    },
+    "./sha1": {
+      "types": "./dist/entries/sha1.d.ts",
+      "node": "./dist/entries-node/sha1.cjs",
+      "default": "./dist/entries/sha1.js"
+    },
+    "./sha224": {
+      "types": "./dist/entries/sha224.d.ts",
+      "node": "./dist/entries-node/sha224.cjs",
+      "default": "./dist/entries/sha224.js"
+    },
+    "./sha256": {
+      "types": "./dist/entries/sha256.d.ts",
+      "node": "./dist/entries-node/sha256.cjs",
+      "default": "./dist/entries/sha256.js"
+    },
+    "./sha3-224": {
+      "types": "./dist/entries/sha3-224.d.ts",
+      "node": "./dist/entries-node/sha3-224.cjs",
+      "default": "./dist/entries/sha3-224.js"
+    },
+    "./sha3-256": {
+      "types": "./dist/entries/sha3-256.d.ts",
+      "node": "./dist/entries-node/sha3-256.cjs",
+      "default": "./dist/entries/sha3-256.js"
+    },
+    "./sha3-384": {
+      "types": "./dist/entries/sha3-384.d.ts",
+      "node": "./dist/entries-node/sha3-384.cjs",
+      "default": "./dist/entries/sha3-384.js"
+    },
+    "./sha3-512": {
+      "types": "./dist/entries/sha3-512.d.ts",
+      "node": "./dist/entries-node/sha3-512.cjs",
+      "default": "./dist/entries/sha3-512.js"
+    },
+    "./sha384": {
+      "types": "./dist/entries/sha384.d.ts",
+      "node": "./dist/entries-node/sha384.cjs",
+      "default": "./dist/entries/sha384.js"
+    },
+    "./sha512": {
+      "types": "./dist/entries/sha512.d.ts",
+      "node": "./dist/entries-node/sha512.cjs",
+      "default": "./dist/entries/sha512.js"
+    },
+    "./sha512-224": {
+      "types": "./dist/entries/sha512-224.d.ts",
+      "node": "./dist/entries-node/sha512-224.cjs",
+      "default": "./dist/entries/sha512-224.js"
+    },
+    "./sha512-256": {
+      "types": "./dist/entries/sha512-256.d.ts",
+      "node": "./dist/entries-node/sha512-256.cjs",
+      "default": "./dist/entries/sha512-256.js"
+    },
+    "./shake128": {
+      "types": "./dist/entries/shake128.d.ts",
+      "node": "./dist/entries-node/shake128.cjs",
+      "default": "./dist/entries/shake128.js"
+    },
+    "./shake256": {
+      "types": "./dist/entries/shake256.d.ts",
+      "node": "./dist/entries-node/shake256.cjs",
+      "default": "./dist/entries/shake256.js"
+    },
+    "./slh-dsa-shake128s": {
+      "types": "./dist/entries/slh-dsa-shake128s.d.ts",
+      "node": "./dist/entries-node/slh-dsa-shake128s.cjs",
+      "default": "./dist/entries/slh-dsa-shake128s.js"
+    },
+    "./x25519": {
+      "types": "./dist/entries/x25519.d.ts",
+      "node": "./dist/entries-node/x25519.cjs",
+      "default": "./dist/entries/x25519.js"
+    },
+    "./xchacha20-poly1305": {
+      "types": "./dist/entries/xchacha20-poly1305.d.ts",
+      "node": "./dist/entries-node/xchacha20-poly1305.cjs",
+      "default": "./dist/entries/xchacha20-poly1305.js"
+    },
+    "./hooks/*": {
+      "types": "./dist/entries/hooks/*.d.ts",
+      "node": "./dist/entries-node/hooks/*.cjs",
+      "default": "./dist/entries/hooks/*.js"
+    },
     "./index": "./index.js",
     "./Constants": "./Constants.js",
+    "./src/bytes/aead-packet": {
+      "node": "./dist/aead-packet.cjs",
+      "default": "./src/bytes/aead-packet.js"
+    },
     "./src/Hash/lib": "./src/Hash/lib/index.js",
     "./src/bytes/chacha*": null,
     "./src/*.js": "./src/*.js",
@@ -97,8 +475,13 @@
     "build": "node scripts/build.cjs",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
     "prepare": "npm run build",
+    "test:release": "node scripts/crypto-peers.cjs && npm test -- --runInBand",
+    "prepublishOnly": "npm run test:release",
     "pretest": "npm run build",
-    "test": "node --test scripts/test-package.cjs scripts/test-wasm.cjs scripts/test-wasm-fallback.cjs scripts/test-inventory.cjs scripts/test-profiles.cjs && jest"
+    "test": "npm run test:node && jest",
+    "test:node": "node --test scripts/test-package.cjs scripts/test-algorithm-entries.cjs scripts/test-wasm.cjs scripts/test-wasm-fallback.cjs scripts/test-inventory.cjs scripts/test-profiles.cjs",
+    "test:coverage": "node scripts/coverage/core.cjs",
+    "test:coverage:native": "node scripts/coverage/native.cjs"
   },
   "jest": {
     "testEnvironment": "jsdom",
@@ -118,6 +501,8 @@
     "@testing-library/react": "^16.3.3",
     "babel-jest": "^30.5.2",
     "esbuild": "^0.28.2",
+    "istanbul-lib-coverage": "^3.2.2",
+    "istanbul-lib-instrument": "^6.0.3",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "react": "19.3.1",

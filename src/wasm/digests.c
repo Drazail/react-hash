@@ -192,14 +192,24 @@ static struct {
 static byte transfer[CAPACITY];
 #include "classic32.h"
 
+#ifdef DIGEST_PROFILE
+#define ACTIVE_PROFILE DIGEST_PROFILE
+#else
+#define ACTIVE_PROFILE ctx.profile
+#endif
+
 static void classic_block(const byte *p) {
-  if (ctx.profile == RIPEMD160)
+  if (ACTIVE_PROFILE == RIPEMD160)
     ripemd(ctx.h, p);
   else
-    classic_compress(ctx.profile, ctx.h, p);
+    classic_compress(ACTIVE_PROFILE, ctx.h, p);
 }
 
 byte *begin(u32 profile, u32 out_length) {
+#ifdef DIGEST_PROFILE
+  if (profile != DIGEST_PROFILE) __builtin_trap();
+  profile = DIGEST_PROFILE;
+#endif
   if (profile < RIPEMD160 || profile > SHA256)
     __builtin_trap();
   static const byte sizes[4] = {16, 20, 28, 32};
@@ -243,7 +253,7 @@ static void chunk_node(b3node *node, const byte *p, unsigned length, int end) {
   node->flags = ((ctx.processed % 1024) == 0 ? CHUNK_START : 0) | (end ? CHUNK_END : 0);
 }
 static void compress_full(const byte *block) {
-  if (ctx.profile == BLAKE3) {
+  if (ACTIVE_PROFILE == BLAKE3) {
     u64 chunk = ctx.processed / 1024;
     int end = ctx.processed % 1024 == 960;
     b3node node;
@@ -259,9 +269,9 @@ static void compress_full(const byte *block) {
       __builtin_memcpy(ctx.h, iv32, 32);
     } else
       __builtin_memcpy(ctx.h, out, 32);
-  } else if (ctx.profile == RIPEMD160 || ctx.profile >= MD5)
+  } else if (ACTIVE_PROFILE == RIPEMD160 || ACTIVE_PROFILE >= MD5)
     classic_block(block);
-  else if (ctx.profile == BLAKE2S)
+  else if (ACTIVE_PROFILE == BLAKE2S)
     blake2s(ctx.h, block, ctx.processed + 64, 0);
   else
     blake2b(ctx.large, block, ctx.processed + 128, 0);
@@ -300,7 +310,7 @@ void finish(void) {
   ctx.finalized = 1;
   u64 count = ctx.processed + ctx.used;
   memset(ctx.tail + ctx.used, 0, ctx.width - ctx.used);
-  if (ctx.profile == RIPEMD160 || ctx.profile >= MD5) {
+  if (ACTIVE_PROFILE == RIPEMD160 || ACTIVE_PROFILE >= MD5) {
     if (ctx.used == 64) {
       classic_block(ctx.tail);
       ctx.used = 0;
@@ -312,16 +322,16 @@ void finish(void) {
       memset(ctx.tail, 0, 64);
     }
     u64 length = count * 8;
-    if (ctx.profile >= SHA1)
+    if (ACTIVE_PROFILE >= SHA1)
       length = __builtin_bswap64(length);
     __builtin_memcpy(ctx.tail + 56, &length, 8);
     classic_block(ctx.tail);
-    if (ctx.profile >= SHA1)
+    if (ACTIVE_PROFILE >= SHA1)
       for (int i = 0; i < 8; i++)
         ctx.h[i] = __builtin_bswap32(ctx.h[i]);
-  } else if (ctx.profile == BLAKE2S)
+  } else if (ACTIVE_PROFILE == BLAKE2S)
     blake2s(ctx.h, ctx.tail, count, 1);
-  else if (ctx.profile == BLAKE2B)
+  else if (ACTIVE_PROFILE == BLAKE2B)
     blake2b(ctx.large, ctx.tail, count, 1);
   else {
     u64 counter = ctx.processed / 1024;
@@ -338,7 +348,7 @@ void finish(void) {
 void read_output(u32 n) {
   if (!ctx.finalized || n > CAPACITY || n > ctx.out_length)
     __builtin_trap();
-  if (ctx.profile == BLAKE3) {
+  if (ACTIVE_PROFILE == BLAKE3) {
     if (n < ctx.out_length && n % 64)
       __builtin_trap();
     for (u32 i = 0; i < n; i += 64) {
@@ -349,7 +359,7 @@ void read_output(u32 n) {
   } else {
     if (n != ctx.out_length)
       __builtin_trap();
-    memcpy(transfer, ctx.profile == BLAKE2B ? (const void *)ctx.large : (const void *)ctx.h, n);
+    memcpy(transfer, ACTIVE_PROFILE == BLAKE2B ? (const void *)ctx.large : (const void *)ctx.h, n);
   }
   ctx.out_length -= n;
 }

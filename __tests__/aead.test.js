@@ -74,3 +74,67 @@ test("concurrent IETF packets reserve sequential nonces under a fresh sender key
   await expect(encrypt("ChaCha20-Poly1305", sender.exportKey(), data)).rejects.toThrow(/sender/);
   expect(Array.from(await decrypt("ChaCha20-Poly1305", sender.exportKey(), packets[31]))).toEqual([1]);
 });
+
+test.each([128, 256])("prepared AES-%i keys interoperate and import once per handle", async bits => {
+  const profile = "AES-" + bits + "-GCM";
+  const host = require("node:crypto").webcrypto;
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  for (const useHost of [true, false]) {
+    const spy = jest.spyOn(host.subtle, "importKey");
+    try {
+      Object.defineProperty(globalThis, "crypto", { configurable: true, value: {
+        subtle: useHost ? host.subtle : undefined,
+        getRandomValues: host.getRandomValues.bind(host),
+      }});
+      const key = generateKey(profile);
+      const owned = new Uint8Array(key.length + 2);
+      owned.set(key, 1);
+      const pending = portable.prepareAesGcmKey(profile, new DataView(owned.buffer, 1, key.length));
+      owned.fill(0);
+      const handle = await pending;
+      const aad = Uint8Array.of(123);
+      for (const size of [0, 1, 15, 16, 17, 127]) {
+        const msg = Uint8Array.from({length: size}, (_, i) => i);
+        const packet = await handle.encrypt(msg, aad);
+        expect(Array.from(await handle.decrypt(packet, aad))).toEqual(Array.from(msg));
+        const buffer = await handle.decryptBuffer(packet, aad);
+        expect(buffer.byteLength).toBe(size);
+        expect(Array.from(new Uint8Array(buffer))).toEqual(Array.from(msg));
+        await expect(handle.decryptBuffer(packet.slice(0, 3), aad)).rejects.toThrow(/Truncated/);
+        const decipher = require("node:crypto").createDecipheriv("aes-" + bits + "-gcm", key, packet.slice(0, 12));
+        decipher.setAAD(aad);
+        decipher.setAuthTag(packet.slice(-16));
+        expect(Buffer.concat([decipher.update(packet.slice(12, -16)), decipher.final()])).toEqual(Buffer.from(msg));
+        await expect(handle.decrypt(packet, Uint8Array.of(124))).rejects.toThrow();
+      }
+      const msg = Uint8Array.of(1, 2);
+      const packets = await Promise.all([handle.encrypt(msg), handle.encrypt(msg)]);
+      expect(packets[0].slice(0, 12)).not.toEqual(packets[1].slice(0, 12));
+      if (useHost) {
+        const decryptSpy = jest.spyOn(host.subtle, "decrypt");
+        try {
+          const direct = handle.decryptBuffer(packets[1]);
+          expect(direct).toBe(decryptSpy.mock.results[0].value);
+          expect(Array.from(new Uint8Array(await direct))).toEqual([1, 2]);
+          expect(spy.mock.calls[0].slice(3)).toEqual([false, ["encrypt", "decrypt"]]);
+        } finally { decryptSpy.mockRestore(); }
+      }
+      const inFlight = handle.decrypt(packets[0]);
+      packets[0].fill(0);
+      handle.close();
+      handle.close();
+      expect(Array.from(await inFlight)).toEqual([1, 2]);
+      await expect(handle.decrypt(packets[1])).rejects.toThrow(/closed/);
+      await expect(handle.encrypt(msg)).rejects.toThrow(/closed/);
+      await expect(handle.decryptBuffer(packets[1])).rejects.toThrow(/closed/);
+      expect(spy).toHaveBeenCalledTimes(useHost ? 1 : 0);
+    } finally {
+      spy.mockRestore();
+      Object.defineProperty(globalThis, "crypto", descriptor);
+    }
+  }
+});
+test("prepared AES key validates the profile and key size", async () => {
+  await expect(portable.prepareAesGcmKey("XChaCha20-Poly1305", new Uint8Array(32))).rejects.toThrow(/profile/);
+  await expect(portable.prepareAesGcmKey("AES-128-GCM", new Uint8Array(32))).rejects.toThrow(/length/);
+});

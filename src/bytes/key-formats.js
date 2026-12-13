@@ -1,3 +1,4 @@
+import { create as createPublicKeyModule } from "../wasm/key-validation.generated.js";
 import { byteView } from "./codecs.js";
 
 // DER AlgorithmIdentifier contents. RFC 8410 requires absent Ed/X parameters.
@@ -78,6 +79,21 @@ function pub(name, bytes) {
   if (ecOids.has(name) && v[0] !== 4) fail();
   return v;
 }
+// Imports are synchronous. Instantiate a private kernel only when a NIST
+// key is imported; wipe both the input arena and native scratch afterwards.
+function validateEc(name, scalar, point) {
+  const module = createPublicKeyModule();
+  if (!module.pq_reserve((scalar?.length || 0) + (point?.length || 0))) fail();
+  const memory = new Uint8Array(module.memory.buffer);
+  try {
+    const offset = module.pq_io();
+    if (scalar) memory.set(scalar, offset);
+    if (point) memory.set(point, offset + (scalar?.length || 0));
+    if (!module.ec_validate_key(Number(name.slice(2)), +!!scalar, +!!point)) fail();
+  } finally {
+    memory.fill(0);
+  }
+}
 export function exportSpki(name, publicKey) {
   return tlv(48, tlv(48, algorithm(name)), tlv(3, Uint8Array.of(0), pub(name, publicKey)));
 }
@@ -87,7 +103,9 @@ export function importSpki(name, der) {
   const bits = r.field(3);
   if (bits[0] !== 0) fail();
   r.done();
-  return pub(name, bits.subarray(1)).slice();
+  const key = pub(name, bits.subarray(1)).slice();
+  if (ecOids.has(name)) validateEc(name, null, key);
+  return key;
 }
 export function exportPkcs8(name, privateKey) {
   const key = tlv(4, keyLength(byteView(privateKey), scalarSize(name)));
@@ -105,13 +123,17 @@ export function importPkcs8(name, der) {
   same(ec.field(2), [1]);
   const scalar = keyLength(ec.field(4), scalarSize(name));
   if (ec.peek() === 160) same(ec.field(160), ecOids.get(name));
+  let point;
   if (ec.peek() === 161) {
     const bits = contents(ec.field(161), 3);
     if (bits[0] !== 0) fail();
-    pub(name, bits.subarray(1));
+    point = pub(name, bits.subarray(1));
   }
   ec.done();
-  return scalar.slice();
+  const key = scalar.slice();
+  try { validateEc(name, key, point); }
+  catch (error) { key.fill(0); throw error; }
+  return key;
 }
 function unsigned(v) {
   let i = 0;
