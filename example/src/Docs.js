@@ -104,12 +104,12 @@ export default function Docs() {
           <br />
           <Paper elevation={2} style={{ padding: 10 }}>
             <Typography variant="body2">{`useHash(
-              hmacAlgo?: string = "MD5",
-              initialMessage: ?string = "hello World",
+              hashAlgo?: string,
+              initialMessage?: string,
             ): [
-              hashed: string,
-              setMessage: (message: string) => Promise<void>,
-              setAlgo: (algo: string) => Promise<void>
+              hashed: string | undefined,
+              setAlgo: (algo: string) => void,
+              setMessage: (message: string) => void
             ];`}</Typography>
           </Paper>
           <br />
@@ -130,21 +130,21 @@ export default function Docs() {
           aria-controls="panel2a-content"
           id="panel2a-header"
         >
-          <Typography variant="h5">useHmack</Typography>
+          <Typography variant="h5">useHmac</Typography>
         </AccordionSummary>
         <AccordionDetails>
         <Typography variant="h6">{`typeDef:`}</Typography>
           <br />
           <Paper elevation={2} style={{ padding: 10 }}>
             <Typography variant="body2">{`useHmac(
-                hmacAlgo?: string = "HmacMD5",
-                initialMessage: ?string = "hello World",
-                initialSecret: ?string = "SecretKey"
+                hmacAlgo: string | undefined,
+                initialMessage: string | undefined,
+                initialSecret: string
               ): [
-                hmac: string,
-                setMessage: (message: string) => Promise<void>,
-                setAlgo: (algo: string) => Promise<void>,
-                setSecret: (secret: string) => Promise<void>
+                hmac: string | undefined,
+                setAlgo: (algo: string) => void,
+                setMessage: (message: string) => void,
+                setSecret: (secret: string) => void
               ];`}</Typography>
           </Paper>
           <br />
@@ -153,7 +153,7 @@ export default function Docs() {
           <Paper elevation={2} style={{ padding: 10 }}>
             <code>
               <Typography variant="body2">{`import { useHmac } from "react-hash";`}</Typography>
-              <Typography variant="body2">{`const [hmac, setHmacAlgo, setHmacMessage, setHmacSecret] = useHmac();`}</Typography>
+              <Typography variant="body2">{`const [hmac, setHmacAlgo, setHmacMessage, setHmacSecret] = useHmac("HmacSHA256", message, secret);`}</Typography>
             </code>
           </Paper>
         </AccordionDetails>

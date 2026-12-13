@@ -3,6 +3,10 @@
 
 import WordArray from './WordArray.js';
 
+const hexByByte = Array.from({ length: 256 }, (_, byte) =>
+  (byte + 0x100).toString(16).slice(1),
+);
+
 
 /**
  * Hex encoding strategy.
@@ -30,8 +34,7 @@ const Hex = {
     const hexChars = [];
     for (let i = 0; i < sigBytes; i += 1) {
       const bite = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
-      hexChars.push((bite >>> 4).toString(16));
-      hexChars.push((bite & 0x0f).toString(16));
+      hexChars.push(hexByByte[bite]);
     }
 
     return hexChars.join('');

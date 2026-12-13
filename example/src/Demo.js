@@ -7,10 +7,10 @@ import TextField from "@mui/material/TextField";
 import React, { useState } from "react";
 function Demo() {
   const [hashAlgorithm, setHashAlgorithm] = useState("");
-  const [hmacAlgorithm, setHmacAlgorithm] = useState("");
+  const [hmacAlgorithm, setHmacAlgorithm] = useState("HmacSHA256");
   console.log(useHash());
   const [hashedMessage, setHashAlgo, setHashMessage] = useHash();
-  const [hmac, setHmacAlgo, setHmacMessage, setHmacSecret] = useHmac();
+  const [hmac, setHmacAlgo, setHmacMessage, setHmacSecret] = useHmac("HmacSHA256", "", "demo-key");
 
   const handleHashAlgorithmChange = (event) => {
     setHashAlgorithm(event.target.value);
@@ -80,6 +80,7 @@ function Demo() {
         />
         <TextField
           label="secret"
+          defaultValue="demo-key"
           fullWidth
           variant="outlined"
           style={{ marginTop: 20 }}

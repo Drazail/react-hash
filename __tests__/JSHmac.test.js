@@ -2,7 +2,7 @@
 /* eslint-disable no-restricted-syntax */
 /* eslint-disable no-await-in-loop */
 
-import CONSTANTS from '../Constants';
+import { CONSTANTS, JSHmac as hmacString } from '../index';
 
 import {
   TestStrings,
@@ -13,7 +13,6 @@ import {
   HmacSHA384s,
   HmacSHA512s,
 } from './C.js';
-import hmacString from '../src/Hash/JSHmac';
 
 describe('JSHash hasString Function', () => {
   

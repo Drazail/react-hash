@@ -1,0 +1,354 @@
+{
+  "cryptoReact": "0.2.0",
+  "cryptoJS": "4.1.1",
+  "records": [
+    {
+      "message": "",
+      "key": "",
+      "hashes": {
+        "MD5": {
+          "value": "d41d8cd98f00b204e9800998ecf8427e"
+        },
+        "SHA1": {
+          "value": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        "SHA224": {
+          "value": "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f"
+        },
+        "SHA256": {
+          "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "SHA384": {
+          "value": "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+        },
+        "SHA512": {
+          "value": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+        },
+        "SHA3": {
+          "value": "0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e"
+        },
+        "RIPEMD160": {
+          "value": "9c1185a5c5e9fc54612808977ee8f548b2258d31"
+        }
+      },
+      "macs": {
+        "HmacMD5": {
+          "value": "74e6f7298a9c2d168935f58c001bad88"
+        },
+        "HmacSHA1": {
+          "value": "fbdb1d1b18aa6c08324b7d64b71fb76370690e1d"
+        },
+        "HmacSHA224": {
+          "value": "5ce14f72894662213e2748d2a6ba234b74263910cedde2f5a9271524"
+        },
+        "HmacSHA256": {
+          "value": "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad"
+        },
+        "HmacSHA384": {
+          "value": "6c1f2ee938fad2e24bd91298474382ca218c75db3d83e114b3d4367776d14d3551289e75e8209cd4b792302840234adc"
+        },
+        "HmacSHA512": {
+          "value": "b936cee86c9f87aa5d3c6f2e84cb5a4239a5fe50480a6ec66b70ab5b1f4ac6730c6c515421b327ec1d69402e53dfb49ad7381eb067b338fd7b0cb22247225d47"
+        },
+        "HmacSHA3": {
+          "value": "a857c9f1cd9cb25c2f24a933618abfc724d4eaebf74099dddc5e0a1c7ab8de3865faa1fb039419de768e962bdc81a6d85b9809d6ab84f8cc984f5d6b90f23c15"
+        },
+        "HmacRIPEMD160": {
+          "value": "44d86b658a3e7cbc1a2010848b53e35c917720ca"
+        }
+      }
+    },
+    {
+      "message": "café 🌍\u0000",
+      "key": "key",
+      "hashes": {
+        "MD5": {
+          "value": "485d68e0ae71d176efe4e63fea774e9d"
+        },
+        "SHA1": {
+          "value": "8b03df65ae900b18bf5c2c1e90e0dca6fff6b056"
+        },
+        "SHA224": {
+          "value": "c0f9d57082d4935f498842ff0321bf519c3daa14d2736a0ee03caab8"
+        },
+        "SHA256": {
+          "value": "d38548341a24924a8c3f8c7cd1afefcaadfb2baad01840645f28f85233942b51"
+        },
+        "SHA384": {
+          "value": "b656adab9e9eca9059fa243ec5ff4b869f410cee8fec4bfb92dd986204452261a17c77cdb7dd744b0f712eda7888d8d9"
+        },
+        "SHA512": {
+          "value": "d1c08fd925eeae8edd767bc14275e47d8b66ddc1c1a96fcd490bfd79fd90bf7765e860fc9ab3a1f16088d053b6d9c6d85fb6a050a26ae1372bf99f165af7dde9"
+        },
+        "SHA3": {
+          "value": "549dc43d1759c2aa9cb7d3b0a46a1e68c8e50221a1223b27df1b49119498cc8ffa911165efb66342651f240b9396a0f9e2f0b1ccfd69b0e5751e14a0bc2e65ca"
+        },
+        "RIPEMD160": {
+          "value": "a99dd25a59066063fba5f44319cab2831e11758b"
+        }
+      },
+      "macs": {
+        "HmacMD5": {
+          "value": "59e7edc9e4ac71c1e34cc162aafbea92"
+        },
+        "HmacSHA1": {
+          "value": "50e107a1a9b0682e5c95b4a9609f119ef64bf77a"
+        },
+        "HmacSHA224": {
+          "value": "50872862a2bcf74a5ffb064ccef7f1b9691e56bfbb98d359cb53f52d"
+        },
+        "HmacSHA256": {
+          "value": "b5b541e8c2e4c0d018b2fc743bb0a58ae942cd3b6f47f9ad058455c125cd6904"
+        },
+        "HmacSHA384": {
+          "value": "8fd3fc6372918b36b338396c5346367902433cc07999fa11e5955c090b070a8c1bfe78d6589767f226ed1583b064dbe9"
+        },
+        "HmacSHA512": {
+          "value": "e5ecca07bec47dd2c9a7d4924727912dd6f456df0bf2c6a9afb14f2e22b8900983deb8b3223e3078af84d1b8787fdfd81c24ffc76b77c8347b994197f748a12c"
+        },
+        "HmacSHA3": {
+          "value": "dd7065ed520a59eaea1399ada7b0fc521219800367ccf2cb73c1a65ff4a1baf331dccf54200145d7e0682600eaaa0b32fa2d494f07330e680b5e53e6b87241c6"
+        },
+        "HmacRIPEMD160": {
+          "value": "71d9c345c80d2619277f9a9c584277a4d05cb472"
+        }
+      }
+    },
+    {
+      "message": "abc",
+      "key": "long keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong keylong key",
+      "hashes": {
+        "MD5": {
+          "value": "900150983cd24fb0d6963f7d28e17f72"
+        },
+        "SHA1": {
+          "value": "a9993e364706816aba3e25717850c26c9cd0d89d"
+        },
+        "SHA224": {
+          "value": "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7"
+        },
+        "SHA256": {
+          "value": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        },
+        "SHA384": {
+          "value": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"
+        },
+        "SHA512": {
+          "value": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+        },
+        "SHA3": {
+          "value": "18587dc2ea106b9a1563e32b3312421ca164c7f1f07bc922a9c83d77cea3a1e5d0c69910739025372dc14ac9642629379540c17e2a65b19d77aa511a9d00bb96"
+        },
+        "RIPEMD160": {
+          "value": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc"
+        }
+      },
+      "macs": {
+        "HmacMD5": {
+          "value": "e9fa0f786df05fa108d2fff50883a912"
+        },
+        "HmacSHA1": {
+          "value": "801911a13e584c8cb13b9ad79862201515dc07a5"
+        },
+        "HmacSHA224": {
+          "value": "69112a94b872a2f30c90613eb755ee572f4aa8824d28cca4fd79d689"
+        },
+        "HmacSHA256": {
+          "value": "c9c547d0f929700a0696dee6e59682c36fc4993f1768506eeaba27d7e9d7fdf6"
+        },
+        "HmacSHA384": {
+          "value": "d9100d0445c267cfe459b6fbf84cbf77e32edd20ae3d1a9319166e5ea6f54a0c0c9485ce0bd37841a0755f5602c65cbf"
+        },
+        "HmacSHA512": {
+          "value": "701b9566c5c14fb5fb034c64aec2bb2f62749435b83fe2549f7901c6716c121561fab8467d58d9b828577f4357cde87d3c7497b8c65a6e0ebbef16c543f9a05d"
+        },
+        "HmacSHA3": {
+          "value": "dcbd56b2149d46f65c7e404e17d322bbda465bd410bc68bae358a459b9407ce8adff1532bd180b212fca85df8a078da2808e7b1c918acdbc99e7df1cd7a63758"
+        },
+        "HmacRIPEMD160": {
+          "value": "3116ac1f411a2550d2e68dc83d78e7070bf2be96"
+        }
+      }
+    },
+    {
+      "message": "\ud800",
+      "key": "key",
+      "hashes": {
+        "MD5": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA1": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA224": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA256": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA384": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA512": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "SHA3": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "RIPEMD160": {
+          "error": "URIError",
+          "message": "URI malformed"
+        }
+      },
+      "macs": {
+        "HmacMD5": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA1": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA224": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA256": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA384": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA512": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA3": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacRIPEMD160": {
+          "error": "URIError",
+          "message": "URI malformed"
+        }
+      }
+    },
+    {
+      "message": "abc",
+      "key": "\udfff",
+      "hashes": {
+        "MD5": {
+          "value": "900150983cd24fb0d6963f7d28e17f72"
+        },
+        "SHA1": {
+          "value": "a9993e364706816aba3e25717850c26c9cd0d89d"
+        },
+        "SHA224": {
+          "value": "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7"
+        },
+        "SHA256": {
+          "value": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        },
+        "SHA384": {
+          "value": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"
+        },
+        "SHA512": {
+          "value": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+        },
+        "SHA3": {
+          "value": "18587dc2ea106b9a1563e32b3312421ca164c7f1f07bc922a9c83d77cea3a1e5d0c69910739025372dc14ac9642629379540c17e2a65b19d77aa511a9d00bb96"
+        },
+        "RIPEMD160": {
+          "value": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc"
+        }
+      },
+      "macs": {
+        "HmacMD5": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA1": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA224": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA256": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA384": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA512": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacSHA3": {
+          "error": "URIError",
+          "message": "URI malformed"
+        },
+        "HmacRIPEMD160": {
+          "error": "URIError",
+          "message": "URI malformed"
+        }
+      }
+    }
+  ],
+  "encoders": {
+    "Base64": {
+      "hash": {
+        "value": "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+      },
+      "hmac": {
+        "value": "nBluMtwBdfhvSxy4konWYZ3mvuaZ5MN45oMJ7Zehpqs="
+      }
+    },
+    "latin1": {
+      "hash": {
+        "value": "ºx\u0016¿\u0001ÏêAA@Þ]®\"#°\u0003a£\u0017z´\u0010ÿaò\u0000\u0015­"
+      },
+      "hmac": {
+        "value": "\u0019n2Ü\u0001uøoK\u001c¸Öaæ¾æäÃxæ\tí¡¦«"
+      }
+    },
+    "hex": {
+      "hash": {
+        "value": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      "hmac": {
+        "value": "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
+      }
+    },
+    "utf8": {
+      "hash": {
+        "error": "Error",
+        "message": "Malformed UTF-8 data"
+      },
+      "hmac": {
+        "error": "Error",
+        "message": "Malformed UTF-8 data"
+      }
+    },
+    "utf16": {
+      "hash": {
+        "value": "멸ᚿ輁쿪䅁䃞嶮∣뀃憣阗窜됐｡ᖭ"
+      },
+      "hmac": {
+        "value": "鰙渲\udc01痸潋Ჸ銉홡鷦뻦駤썸৭鞡ꚫ"
+      }
+    }
+  }
+}

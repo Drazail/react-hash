@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import hashString from "../JSHash";
-import CONSTANTS from "../../../Constants";
+import hashString from "../JSHash.js";
+import CONSTANTS from "../../../Constants.js";
 const useHash = (
   hashAlgo = CONSTANTS.HashAlgorithms.md5,
   initialMessage = "hello World"

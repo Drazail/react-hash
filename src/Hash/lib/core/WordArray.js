@@ -2,6 +2,7 @@
 /* eslint-disable no-use-before-define */
 
 import Base from './Base.js';
+import { randomBytes } from '../../../bytes/random.js';
 
 /**
  * An array of 32-bit words.
@@ -55,9 +56,14 @@ export default class WordArray extends Base {
       const typedArrayByteLength = typedArray.byteLength;
 
       // Extract bytes
-      const _words = [];
-      for (let i = 0; i < typedArrayByteLength; i += 1) {
-        _words[i >>> 2] |= typedArray[i] << (24 - (i % 4) * 8);
+      const full = Math.floor(typedArrayByteLength / 4);
+      const view = new DataView(typedArray.buffer, typedArray.byteOffset, typedArrayByteLength);
+      const _words = new Array(Math.ceil(typedArrayByteLength / 4));
+      for (let i = 0; i < full; i++) _words[i] = view.getInt32(i * 4);
+      if (typedArrayByteLength % 4) {
+        let last = 0;
+        for (let i = full * 4; i < typedArrayByteLength; i++) last |= typedArray[i] << (24 - 8 * (i % 4));
+        _words[full] = last;
       }
 
       // Initialize this word array
@@ -84,31 +90,7 @@ export default class WordArray extends Base {
      *     var wordArray = CryptoJS.lib.WordArray.random(16);
      */
   static random(nBytes) {
-    const words = [];
-
-    const r = (m_w) => {
-      let _m_w = m_w;
-      let _m_z = 0x3ade68b1;
-      const mask = 0xffffffff;
-
-      return () => {
-        _m_z = (0x9069 * (_m_z & 0xffff) + (_m_z >> 0x10)) & mask;
-        _m_w = (0x4650 * (_m_w & 0xffff) + (_m_w >> 0x10)) & mask;
-        let result = ((_m_z << 0x10) + _m_w) & mask;
-        result /= 0x100000000;
-        result += 0.5;
-        return result * (Math.random() > 0.5 ? 1 : -1);
-      };
-    };
-
-    for (let i = 0, rcache; i < nBytes; i += 4) {
-      const _r = r((rcache || Math.random()) * 0x100000000);
-
-      rcache = _r() * 0x3ade67b7;
-      words.push((_r() * 0x100000000) | 0);
-    }
-
-    return new WordArray(words, nBytes);
+    return new WordArray(randomBytes(nBytes));
   }
 
   /**

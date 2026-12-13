@@ -1,30 +1,22 @@
-/* eslint linebreak-style: ["error", "windows"] */
+import { randomBytes } from "../../../../bytes/random.js";
 
-// Generate a random integer r with equal chance in  min <= r < max.
-const randrange = (min, max) => {
+// Uniform integer in [min, max). Keep at most 53 significant bits.
+export default function randrange(min, max) {
   const range = max - min;
-  if (range <= 0) {
-    throw new Error('max must be larger than min');
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) ||
+      !Number.isSafeInteger(range) || range < 1) {
+    throw new RangeError("Expected safe integer bounds and a positive safe integer range");
   }
-  const requestBytes = Math.ceil(Math.log2(range) / 8);
-  if (!requestBytes) { // No randomness required
-    return min;
+  if (range === 1) return min;
+
+  let bits = 0;
+  while (2 ** bits < range) bits++;
+  const length = Math.ceil(bits / 8);
+  const firstMask = 255 >>> (8 * length - bits);
+  for (;;) {
+    const bytes = randomBytes(length);
+    let value = bytes[0] & firstMask;
+    for (let i = 1; i < length; i++) value = value * 256 + bytes[i];
+    if (value < range) return min + value;
   }
-  const maxNum = (256) ** (requestBytes);
-  const ar = new Uint8Array(requestBytes);
-
-  while (true) {
-    window.crypto.getRandomValues(ar);
-
-    let val = 0;
-    for (let i = 0; i < requestBytes; i += 1) {
-      val = (val << 8) + ar[i];
-    }
-
-    if (val < (maxNum - maxNum) % range) {
-      return min + (val % range);
-    }
-  }
-};
-
-export default randrange;
+}

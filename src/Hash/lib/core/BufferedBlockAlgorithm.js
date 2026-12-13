@@ -52,6 +52,12 @@ export default class BufferedBlockAlgorithm extends Base {
     // Convert string to WordArray, else assume WordArray already
     if (typeof m_data === 'string') {
       m_data = Utf8.parse(m_data);
+      if (this._data.sigBytes === 0) {
+        // The encoder allocated these words for this call.
+        this._data = m_data;
+        this._nDataBytes += m_data.sigBytes;
+        return;
+      }
     }
 
     // Append
@@ -65,6 +71,7 @@ export default class BufferedBlockAlgorithm extends Base {
      * This method invokes _doProcessBlock(offset), which must be implemented by a concrete subtype.
      *
      * @param {boolean} doFlush Whether all blocks and partial blocks should be processed.
+     * @param {boolean} collectProcessedWords Whether to return a copy of the processed words.
      *
      * @return {WordArray} The processed data.
      *
@@ -73,7 +80,7 @@ export default class BufferedBlockAlgorithm extends Base {
      *     var processedData = bufferedBlockAlgorithm._process();
      *     var processedData = bufferedBlockAlgorithm._process(!!'flush');
      */
-  _process(doFlush) {
+  _process(doFlush, collectProcessedWords = true) {
     let processedWords;
 
     // Shortcuts
@@ -107,12 +114,18 @@ export default class BufferedBlockAlgorithm extends Base {
       }
 
       // Remove processed words
-      processedWords = dataWords.splice(0, nWordsReady);
+      if (collectProcessedWords) {
+        processedWords = dataWords.splice(0, nWordsReady);
+      } else {
+        // Retain just the unprocessed tail without allocating a processed-word array.
+        dataWords.copyWithin(0, nWordsReady);
+        dataWords.length = Math.max(0, dataWords.length - nWordsReady);
+      }
       data.sigBytes -= nBytesReady;
     }
 
     // Return processed words
-    return new WordArray(processedWords, nBytesReady);
+    if (collectProcessedWords) return new WordArray(processedWords, nBytesReady);
   }
 
   /**

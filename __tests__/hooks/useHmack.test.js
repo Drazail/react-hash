@@ -1,8 +1,5 @@
-import { waitFor } from "@testing-library/react";
-import { renderHook } from "@testing-library/react/pure";
-import { act } from "react-test-renderer";
-import useHmac from "../../src/Hash/Hooks/useHmac";
-import CONSTANTS from "../../Constants";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { CONSTANTS, useHmac } from "../../index";
 import {
   TestStrings,
   HmacMD5s,
@@ -234,3 +231,9 @@ test("should pass all test strings for HMAC-SHA-512", async () => {
   }
 });
 
+
+test.each([256, 512])("useHmac accepts FIPS HMAC-SHA3-%s", async bits => {
+  const expected = require("node:crypto").createHmac("sha3-" + bits, "key").update("message").digest("hex");
+  const { result } = renderHook(() => useHmac("HMAC-SHA3-" + bits, "message", "key"));
+  await waitFor(() => expect(result.current[0]).toBe(expected));
+});

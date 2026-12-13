@@ -2,9 +2,7 @@
 /* eslint-disable no-restricted-syntax */
 /* eslint-disable no-await-in-loop */
 
-import CONSTANTS from '../Constants';
-
-import hashString from '../src/Hash/JSHash';
+import { CONSTANTS, JSHash as hashString } from '../index';
 import {
   TestStrings,
   Md5Hashes,

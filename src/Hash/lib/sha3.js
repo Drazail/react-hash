@@ -3,66 +3,111 @@
 import {
   WordArray,
   Hasher,
-  X64Word,
 } from './core/core.js';
 
-// Constants tables
-const RHO_OFFSETS = [];
-const PI_INDEXES = [];
-const ROUND_CONSTANTS = [];
+import { permute } from "../../../dist/keccak-permutation.js";
+import { shakeRate, checkXofLength } from "../sha3-profiles.js";
 
-// Compute Constants
-// Compute rho offset constants
-let _x = 1;
-let _y = 0;
-for (let t = 0; t < 24; t += 1) {
-  RHO_OFFSETS[_x + 5 * _y] = ((t + 1) * (t + 2) / 2) % 64;
-
-  const newX = _y % 5;
-  const newY = (2 * _x + 3 * _y) % 5;
-  _x = newX;
-  _y = newY;
+function swapEndian(word) {
+  return (((word << 8) | (word >>> 24)) & 0x00ff00ff)
+    | (((word << 24) | (word >>> 8)) & 0xff00ff00);
 }
 
-// Compute pi index constants
-for (let x = 0; x < 5; x += 1) {
-  for (let y = 0; y < 5; y += 1) {
-    PI_INDEXES[x + 5 * y] = y + ((2 * x + 3 * y) % 5) * 5;
+import { gather, scatter } from "../keccak-lanes.js";
+
+function absorbLanes(state, view, offset, length) {
+  for (let i = 0; i < length; i += 8) {
+    const low = view.getUint32(offset + i, true);
+    const high = view.getUint32(offset + i + 4, true);
+    state[i / 4] ^= gather(low) | (gather(high) << 16);
+    state[i / 4 + 1] ^= gather(low >>> 1) | (gather(high >>> 1) << 16);
   }
 }
 
-// Compute round constants
-let LFSR = 0x01;
-for (let i = 0; i < 24; i += 1) {
-  let roundConstantMsw = 0;
-  let roundConstantLsw = 0;
+// Fixed-output FIPS 202 profiles squeeze less than one rate block.
+export function sha3Bytes(bytes, bits) {
+  if (bits !== 224 && bits !== 256 && bits !== 384 && bits !== 512) {
+    throw new RangeError("Unsupported SHA-3 output length");
+  }
+  return spongeBytes(bytes, 200 - bits / 4, 0x06, bits / 8);
+}
 
-  for (let j = 0; j < 7; j += 1) {
-    if (LFSR & 0x01) {
-      const bitPosition = (1 << j) - 1;
-      if (bitPosition < 32) {
-        roundConstantLsw ^= 1 << bitPosition;
-      } else /* if (bitPosition >= 32) */ {
-        roundConstantMsw ^= 1 << (bitPosition - 32);
+export function shakeBytes(bytes, algorithm, length) {
+  checkXofLength(length);
+  return spongeBytes(bytes, shakeRate(algorithm), 0x1f, length);
+}
+
+function spongeBytes(bytes, rate, suffix, length) {
+  const state = new Int32Array(50);
+  const scratch = new Int32Array(50);
+  const input = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const full = bytes.length - bytes.length % rate;
+  for (let offset = 0; offset < full; offset += rate) {
+    absorbLanes(state, input, offset, rate);
+    permute(state, scratch);
+  }
+  // The permutation overwrites scratch on its first round. Use those same
+  // bytes for the final padded block, clearing any preceding round's data.
+  const tail = new Uint8Array(scratch.buffer, 0, rate);
+  if (full) tail.fill(0);
+  tail.set(full ? bytes.subarray(full) : bytes);
+  tail[bytes.length - full] = suffix;
+  tail[rate - 1] |= 0x80;
+  absorbLanes(state, new DataView(tail.buffer), 0, rate);
+  permute(state, scratch);
+  return squeezeState(state, scratch, rate, length);
+}
+
+function squeezeState(state, scratch, rate, length) {
+  const output = new Uint8Array(length);
+  const view = new DataView(output.buffer);
+  for (let offset = 0; offset < length; offset += rate) {
+    const count = Math.min(rate, length - offset);
+    for (let i = 0; i < count; i += 4) {
+      const lane = (i >>> 3) * 2;
+      const shift = (i & 4) * 4;
+      const word = scatter(state[lane] >>> shift) | (scatter(state[lane + 1] >>> shift) << 1);
+      if (i + 4 <= count) view.setUint32(offset + i, word, true);
+      else for (let j = 0; i + j < count; j++) output[offset + i + j] = word >>> (8 * j);
+    }
+    if (offset + count < length) permute(state, scratch);
+  }
+  return output;
+}
+
+export function spongeStream(rate, suffix, length) {
+  if (![72,104,136,144,168].includes(rate) || ![4,6,31].includes(suffix)) throw new RangeError("Invalid sponge profile");
+  checkXofLength(length);
+  const state = new Int32Array(50), scratch = new Int32Array(50);
+  const tail = new Uint8Array(rate), tailView = new DataView(tail.buffer);
+  let used = 0;
+  function absorb(view, offset) {
+    absorbLanes(state, view, offset, rate);
+    permute(state, scratch);
+  }
+  return {
+    update(bytes) {
+      let offset = 0;
+      if (used) {
+        offset = Math.min(rate - used, bytes.length);
+        tail.set(bytes.subarray(0, offset), used);
+        used += offset;
+        if (used < rate) return;
+        absorb(tailView, 0); used = 0;
       }
-    }
-
-    // Compute next LFSR
-    if (LFSR & 0x80) {
-      // Primitive polynomial over GF(2): x^8 + x^6 + x^5 + x^4 + 1
-      LFSR = (LFSR << 1) ^ 0x71;
-    } else {
-      LFSR <<= 1;
-    }
-  }
-
-  ROUND_CONSTANTS[i] = X64Word.create(roundConstantMsw, roundConstantLsw);
-}
-
-// Reusable objects for temporary values
-const T = [];
-for (let i = 0; i < 25; i += 1) {
-  T[i] = X64Word.create();
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (; offset + rate <= bytes.length; offset += rate) absorb(view, offset);
+      tail.set(bytes.subarray(offset));
+      used = bytes.length - offset;
+    },
+    finish() {
+      tail.fill(0, used);
+      tail[used] = suffix; tail[rate - 1] |= 128;
+      absorb(tailView, 0);
+      return squeezeState(state, scratch, rate, length);
+    },
+    clear() { state.fill(0); scratch.fill(0); tail.fill(0); },
+  };
 }
 
 /**
@@ -85,127 +130,30 @@ export class SHA3Algo extends Hasher {
   }
 
   _doReset() {
-    this._state = [];
-    const state = this._state;
-    for (let i = 0; i < 25; i += 1) {
-      state[i] = new X64Word();
-    }
+    this._state = new Int32Array(50);
+    this._scratch = new Int32Array(50);
 
     this.blockSize = (1600 - 2 * this.cfg.outputLength) / 32;
+  }
+
+  _doProcessByteBlocks(bytes, full) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, full);
+    const state = this._state;
+    for (let offset = 0; offset < full; offset += this.blockSize * 4) {
+      absorbLanes(state, view, offset, this.blockSize * 4);
+      permute(state, this._scratch);
+    }
   }
 
   _doProcessBlock(M, offset) {
     // Shortcuts
     const state = this._state;
-    const nBlockSizeLanes = this.blockSize / 2;
-
-    // Absorb
-    for (let i = 0; i < nBlockSizeLanes; i += 1) {
-      // Shortcuts
-      let M2i = M[offset + 2 * i];
-      let M2i1 = M[offset + 2 * i + 1];
-
-      // Swap endian
-      M2i = (((M2i << 8) | (M2i >>> 24)) & 0x00ff00ff)
-        | (((M2i << 24) | (M2i >>> 8)) & 0xff00ff00);
-      M2i1 = (((M2i1 << 8) | (M2i1 >>> 24)) & 0x00ff00ff)
-        | (((M2i1 << 24) | (M2i1 >>> 8)) & 0xff00ff00);
-
-      // Absorb message into state
-      const lane = state[i];
-      lane.high ^= M2i1;
-      lane.low ^= M2i;
+    for (let i = 0; i < this.blockSize; i += 2) {
+      const low = swapEndian(M[offset + i]), high = swapEndian(M[offset + i + 1]);
+      state[i] ^= gather(low) | (gather(high) << 16);
+      state[i + 1] ^= gather(low >>> 1) | (gather(high >>> 1) << 16);
     }
-
-    // Rounds
-    for (let round = 0; round < 24; round += 1) {
-      // Theta
-      for (let x = 0; x < 5; x += 1) {
-        // Mix column lanes
-        let tMsw = 0;
-        let tLsw = 0;
-        for (let y = 0; y < 5; y += 1) {
-          const lane = state[x + 5 * y];
-          tMsw ^= lane.high;
-          tLsw ^= lane.low;
-        }
-
-        // Temporary values
-        const Tx = T[x];
-        Tx.high = tMsw;
-        Tx.low = tLsw;
-      }
-      for (let x = 0; x < 5; x += 1) {
-        // Shortcuts
-        const Tx4 = T[(x + 4) % 5];
-        const Tx1 = T[(x + 1) % 5];
-        const Tx1Msw = Tx1.high;
-        const Tx1Lsw = Tx1.low;
-
-        // Mix surrounding columns
-        const tMsw = Tx4.high ^ ((Tx1Msw << 1) | (Tx1Lsw >>> 31));
-        const tLsw = Tx4.low ^ ((Tx1Lsw << 1) | (Tx1Msw >>> 31));
-        for (let y = 0; y < 5; y += 1) {
-          const lane = state[x + 5 * y];
-          lane.high ^= tMsw;
-          lane.low ^= tLsw;
-        }
-      }
-
-      // Rho Pi
-      for (let laneIndex = 1; laneIndex < 25; laneIndex += 1) {
-        let tMsw;
-        let tLsw;
-
-        // Shortcuts
-        const lane = state[laneIndex];
-        const laneMsw = lane.high;
-        const laneLsw = lane.low;
-        const rhoOffset = RHO_OFFSETS[laneIndex];
-
-        // Rotate lanes
-        if (rhoOffset < 32) {
-          tMsw = (laneMsw << rhoOffset) | (laneLsw >>> (32 - rhoOffset));
-          tLsw = (laneLsw << rhoOffset) | (laneMsw >>> (32 - rhoOffset));
-        } else /* if (rhoOffset >= 32) */ {
-          tMsw = (laneLsw << (rhoOffset - 32)) | (laneMsw >>> (64 - rhoOffset));
-          tLsw = (laneMsw << (rhoOffset - 32)) | (laneLsw >>> (64 - rhoOffset));
-        }
-
-        // Transpose lanes
-        const TPiLane = T[PI_INDEXES[laneIndex]];
-        TPiLane.high = tMsw;
-        TPiLane.low = tLsw;
-      }
-
-      // Rho pi at x = y = 0
-      const T0 = T[0];
-      const state0 = state[0];
-      T0.high = state0.high;
-      T0.low = state0.low;
-
-      // Chi
-      for (let x = 0; x < 5; x += 1) {
-        for (let y = 0; y < 5; y += 1) {
-          // Shortcuts
-          const laneIndex = x + 5 * y;
-          const lane = state[laneIndex];
-          const TLane = T[laneIndex];
-          const Tx1Lane = T[((x + 1) % 5) + 5 * y];
-          const Tx2Lane = T[((x + 2) % 5) + 5 * y];
-
-          // Mix rows
-          lane.high = TLane.high ^ (~Tx1Lane.high & Tx2Lane.high);
-          lane.low = TLane.low ^ (~Tx1Lane.low & Tx2Lane.low);
-        }
-      }
-
-      // Iota
-      const lane = state[0];
-      const roundConstant = ROUND_CONSTANTS[round];
-      lane.high ^= roundConstant.high;
-      lane.low ^= roundConstant.low;
-    }
+    permute(state, this._scratch);
   }
 
   _doFinalize() {
@@ -221,7 +169,7 @@ export class SHA3Algo extends Hasher {
     data.sigBytes = dataWords.length * 4;
 
     // Hash final blocks
-    this._process();
+    this._process(false, false);
 
     // Shortcuts
     const state = this._state;
@@ -231,20 +179,9 @@ export class SHA3Algo extends Hasher {
     // Squeeze
     const hashWords = [];
     for (let i = 0; i < outputLengthLanes; i += 1) {
-      // Shortcuts
-      const lane = state[i];
-      let laneMsw = lane.high;
-      let laneLsw = lane.low;
-
-      // Swap endian
-      laneMsw = (((laneMsw << 8) | (laneMsw >>> 24)) & 0x00ff00ff)
-        | (((laneMsw << 24) | (laneMsw >>> 8)) & 0xff00ff00);
-      laneLsw = (((laneLsw << 8) | (laneLsw >>> 24)) & 0x00ff00ff)
-        | (((laneLsw << 24) | (laneLsw >>> 8)) & 0xff00ff00);
-
-      // Squeeze state to retrieve hash
-      hashWords.push(laneLsw);
-      hashWords.push(laneMsw);
+      const even = state[2*i], odd = state[2*i + 1];
+      hashWords.push(swapEndian(scatter(even) | (scatter(odd) << 1)));
+      hashWords.push(swapEndian(scatter(even >>> 16) | (scatter(odd >>> 16) << 1)));
     }
 
     // Return final computed hash
@@ -255,10 +192,7 @@ export class SHA3Algo extends Hasher {
     const clone = super.clone.call(this);
 
     clone._state = this._state.slice(0);
-    const state = clone._state;
-    for (let i = 0; i < 25; i += 1) {
-      state[i] = state[i].clone();
-    }
+    clone._scratch = new Int32Array(50);
 
     return clone;
   }

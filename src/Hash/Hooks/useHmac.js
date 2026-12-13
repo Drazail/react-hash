@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import hmacString from "../JSHmac";
-import CONSTANTS from "../../../Constants";
+import hmacString from "../JSHmac.js";
+import CONSTANTS from "../../../Constants.js";
 const useHmac = (
   hmacAlgo = CONSTANTS.HmacAlgorithms.HmacMD5,
   initialMessage = "hello World",

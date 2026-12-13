@@ -1,8 +1,5 @@
-import { waitFor } from "@testing-library/react";
-import { renderHook } from "@testing-library/react/pure";
-import { act } from "react-test-renderer";
-import useHash from "../../src/Hash/Hooks/useHash";
-import CONSTANTS from "../../Constants";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { CONSTANTS, useHash } from "../../index";
 import {
   TestStrings,
   Md5Hashes,
@@ -25,7 +22,7 @@ import {
 test("should use hook", async () => {
   const { result } = renderHook(() => useHash());
 
-  expect(typeof result.current[2]).toBe("function");
+  expect(typeof result.current[1]).toBe("function");
   expect(typeof result.current[2]).toBe("function");
   await waitFor(() =>
     expect(result.current[0]).toBe("39d11ab1c3c6c9eab3f5b3675f438dbf")
@@ -39,6 +36,17 @@ test("should use initial message", async () => {
   await waitFor(() =>
     expect(result.current[0]).toBe("c703b927a0c5d56e5a33c4b834053bd4")
   );
+});
+
+test("selects standardized SHA-3 separately from legacy Keccak", async () => {
+  const { result } = renderHook(() => useHash(CONSTANTS.HashAlgorithms.sha3_256, ""));
+  await waitFor(() => expect(result.current[0]).toBe(
+    "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+  ));
+  act(() => result.current[1](CONSTANTS.HashAlgorithms.keccak));
+  await waitFor(() => expect(result.current[0]).toBe(
+    "0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e"
+  ));
 });
 
 test("should update message", async () => {

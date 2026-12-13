@@ -1,54 +1,37 @@
-export namespace CONSTANTS {
-  export namespace HashAlgorithms {
-    export const md2: "MD2";
-    export const md5: "MD5";
-    export const sha1: "SHA-1";
-    export const sha224: "SHA-224";
-    export const sha256: "SHA-256";
-    export const sha384: "SHA-384";
-    export const sha512: "SHA-512";
-    export const keccak: "keccak";
-  }
-  export namespace HmacAlgorithms {
-    export const HmacMD5: "HmacMD5";
-    export const HmacSHA1: "HmacSHA1";
-    export const HmacSHA224: "HmacSHA224";
-    export const HmacSHA256: "HmacSHA256";
-    export const HmacSHA384: "HmacSHA384";
-    export const HmacSHA512: "HmacSHA512";
-    export const PBEwithHmacSHA: "PBEwithHmacSHA";
-    export const PBEwithHmacSHA1: "PBEwithHmacSHA1";
-    export const PBEwithHmacSHA224: "PBEwithHmacSHA224";
-    export const PBEwithHmacSHA256: "PBEwithHmacSHA256";
-    export const PBEwithHmacSHA384: "PBEwithHmacSHA384";
-    export const PBEwithHmacSHA512: "PBEwithHmacSHA512";
-  }
-}
+import { CONSTANTS } from "./core.js";
 
-export function JSHash(message: string, algorithm: string): Promise<string>;
+export * from "./core.js";
+export function useEncrypt(): [encrypt: typeof import("./aead.js").encrypt, pending: boolean, error: unknown];
+export function useDecrypt(): [decrypt: typeof import("./aead.js").decrypt, pending: boolean, error: unknown];
 
-export function JSHmac(
-  message: string,
-  secret: string,
-  algorithm: string
-): Promise<string>;
+type HmacAlgorithm = typeof CONSTANTS.HmacAlgorithms[keyof typeof CONSTANTS.HmacAlgorithms];
+type StringSetter = (value: string | ((previous: string) => string)) => void;
 
 export function useHash(
-  hmacAlgo?: typeof CONSTANTS.HashAlgorithms[keyof typeof CONSTANTS.HashAlgorithms],
+  hashAlgo?: typeof CONSTANTS.HashAlgorithms[keyof typeof CONSTANTS.HashAlgorithms],
   initialMessage?: string
 ): [
-  hashed: string,
-  setMessage: (message: string) => Promise<void>,
-  setAlgo: (algo: string) => Promise<void>
+  digest: string | undefined,
+  setAlgorithm: StringSetter,
+  setMessage: StringSetter
+];
+
+type HmacResult = [
+  tag: string | undefined,
+  setAlgorithm: StringSetter,
+  setMessage: StringSetter,
+  setSecret: StringSetter
 ];
 
 export function useHmac(
-  hmacAlgo?: typeof CONSTANTS.HmacAlgorithms[keyof typeof CONSTANTS.HmacAlgorithms],
+  hmacAlgo: HmacAlgorithm | undefined,
+  initialMessage: string | undefined,
+  initialSecret: string
+): HmacResult;
+
+/** @deprecated Pass a secret as the third argument. The next major release will require it. */
+export function useHmac(
+  hmacAlgo?: HmacAlgorithm,
   initialMessage?: string,
   initialSecret?: string
-): [
-  hashed: string,
-  setMessage: (message: string) => Promise<void>,
-  setAlgo: (algo: string) => Promise<void>,
-  setSecret: (secret: string) => Promise<void>
-];
+): HmacResult;

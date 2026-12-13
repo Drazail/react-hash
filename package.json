@@ -31,11 +31,74 @@
   },
   "deprecated": false,
   "license": "Apache-2.0",
+  "files": [
+    "index.js",
+    "core.js",
+    "Constants.js",
+    "index.d.ts",
+    "core.d.ts",
+    "aead.d.ts",
+    "aead-wasm.d.ts",
+    "crypto-react.d.ts",
+    "src/**/*.js",
+    "dist/*.cjs",
+    "dist/*.mjs",
+    "dist/hash-rounds.js",
+    "dist/cipher-rounds.js",
+    "dist/keccak-permutation.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "node": "./dist/core.cjs",
+      "default": "./core.js"
+    },
+    "./core/wasm": {
+      "types": "./core.d.ts",
+      "require": "./dist/core-wasm.cjs",
+      "default": "./dist/core-wasm.mjs"
+    },
+    "./crypto-react": {
+      "types": "./crypto-react.d.ts",
+      "node": "./dist/crypto-react.cjs",
+      "default": "./src/bytes/crypto-react.js"
+    },
+    "./aead/wasm": {
+      "types": "./aead-wasm.d.ts",
+      "node": "./dist/aead-wasm.cjs",
+      "default": "./src/bytes/aead-wasm.js"
+    },
+    "./aead": {
+      "types": "./aead.d.ts",
+      "node": "./dist/aead.cjs",
+      "default": "./src/bytes/aead.js"
+    },
+    "./index": "./index.js",
+    "./Constants": "./Constants.js",
+    "./src/Hash/lib": "./src/Hash/lib/index.js",
+    "./src/bytes/chacha*": null,
+    "./src/*.js": "./src/*.js",
+    "./src/*": "./src/*.js",
+    "./*": "./*"
+  },
   "peerDependencies": {
-    "react": "^18.2.0"
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "scripts": {
-    "test": "jest"
+    "build": "node scripts/build.cjs",
+    "benchmark": "npm run build && node scripts/benchmark.mjs",
+    "prepare": "npm run build",
+    "pretest": "npm run build",
+    "test": "node --test scripts/test-package.cjs scripts/test-wasm.cjs scripts/test-wasm-fallback.cjs scripts/test-inventory.cjs scripts/test-profiles.cjs && jest"
   },
   "jest": {
     "testEnvironment": "jsdom",
@@ -48,13 +111,16 @@
     "extends": []
   },
   "devDependencies": {
+    "@babel/core": "^7.29.0",
     "@babel/preset-env": "^7.18.6",
     "@babel/preset-react": "^7.18.6",
-    "@testing-library/react": "^13.3.0",
-    "babel-jest": "^29.0.3",
-    "jest": "^29.0.3",
-    "jest-environment-jsdom": "^29.0.1",
-    "react-dom": "^18.2.0",
-    "react-test-renderer": "^18.2.0"
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "babel-jest": "^30.5.2",
+    "esbuild": "^0.28.2",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

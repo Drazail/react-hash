@@ -4,10 +4,11 @@ import {
   WordArray,
   Hasher,
 } from './core/core.js';
+import { sha256Rounds } from "../../../dist/hash-rounds.js";
 
 // Initialization and round constants tables
 const H = [];
-const K = [];
+const K = new Int32Array(64);
 
 // Compute constants
 const isPrime = (n) => {
@@ -38,9 +39,6 @@ while (nPrime < 64) {
   n += 1;
 }
 
-// Reusable object
-const W = [];
-
 /**
  * SHA-256 hash algorithm.
  */
@@ -49,66 +47,33 @@ export class SHA256Algo extends Hasher {
     this._hash = new WordArray(H.slice(0));
   }
 
+  _getSchedule() {
+    return this._schedule || (this._schedule = new Int32Array(64));
+  }
+
   _doProcessBlock(M, offset) {
-    // Shortcut
+    const W = this._getSchedule();
+    for (let i = 0; i < 16; i++) W[i] = M[offset + i];
+    this._compressSchedule(W);
+  }
+
+  _compressSchedule(W) {
     const _H = this._hash.words;
+    for (let i = 16; i < 64; i++) {
+      const gamma0x = W[i - 15];
+      const gamma0 = ((gamma0x << 25) | (gamma0x >>> 7))
+        ^ ((gamma0x << 14) | (gamma0x >>> 18))
+        ^ (gamma0x >>> 3);
 
-    // Working variables
-    let a = _H[0];
-    let b = _H[1];
-    let c = _H[2];
-    let d = _H[3];
-    let e = _H[4];
-    let f = _H[5];
-    let g = _H[6];
-    let h = _H[7];
+      const gamma1x = W[i - 2];
+      const gamma1 = ((gamma1x << 15) | (gamma1x >>> 17))
+        ^ ((gamma1x << 13) | (gamma1x >>> 19))
+        ^ (gamma1x >>> 10);
 
-    // Computation
-    for (let i = 0; i < 64; i += 1) {
-      if (i < 16) {
-        W[i] = M[offset + i] | 0;
-      } else {
-        const gamma0x = W[i - 15];
-        const gamma0 = ((gamma0x << 25) | (gamma0x >>> 7))
-          ^ ((gamma0x << 14) | (gamma0x >>> 18))
-          ^ (gamma0x >>> 3);
-
-        const gamma1x = W[i - 2];
-        const gamma1 = ((gamma1x << 15) | (gamma1x >>> 17))
-          ^ ((gamma1x << 13) | (gamma1x >>> 19))
-          ^ (gamma1x >>> 10);
-
-        W[i] = gamma0 + W[i - 7] + gamma1 + W[i - 16];
-      }
-
-      const ch = (e & f) ^ (~e & g);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-
-      const sigma0 = ((a << 30) | (a >>> 2)) ^ ((a << 19) | (a >>> 13)) ^ ((a << 10) | (a >>> 22));
-      const sigma1 = ((e << 26) | (e >>> 6)) ^ ((e << 21) | (e >>> 11)) ^ ((e << 7) | (e >>> 25));
-
-      const t1 = h + sigma1 + ch + K[i] + W[i];
-      const t2 = sigma0 + maj;
-
-      h = g;
-      g = f;
-      f = e;
-      e = (d + t1) | 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (t1 + t2) | 0;
+      W[i] = gamma0 + W[i - 7] + gamma1 + W[i - 16];
     }
 
-    // Intermediate hash value
-    _H[0] = (_H[0] + a) | 0;
-    _H[1] = (_H[1] + b) | 0;
-    _H[2] = (_H[2] + c) | 0;
-    _H[3] = (_H[3] + d) | 0;
-    _H[4] = (_H[4] + e) | 0;
-    _H[5] = (_H[5] + f) | 0;
-    _H[6] = (_H[6] + g) | 0;
-    _H[7] = (_H[7] + h) | 0;
+    sha256Rounds(_H, W, K);
   }
 
   _doFinalize() {
@@ -126,7 +91,7 @@ export class SHA256Algo extends Hasher {
     data.sigBytes = dataWords.length * 4;
 
     // Hash final blocks
-    this._process();
+    this._process(false, false);
 
     // Return final computed hash
     return this._hash;

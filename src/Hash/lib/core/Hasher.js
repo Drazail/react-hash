@@ -4,6 +4,8 @@
 import Base from './Base.js';
 import BufferedBlockAlgorithm from './BufferedBlockAlgorithm.js';
 import HMAC from './HMAC.js';
+import WordArray from './WordArray.js';
+import { encodeLongString } from "./Utf8.js";
 
 /**
  * Abstract hasher template.
@@ -93,10 +95,20 @@ export default class Hasher extends BufferedBlockAlgorithm {
     this._append(messageUpdate);
 
     // Update the hash
-    this._process();
+    this._process(false, false);
 
     // Chainable
     return this;
+  }
+
+  _compressByteSchedules(bytes, full) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, full);
+    const words = this.blockSize;
+    const block = this._getSchedule();
+    for (let offset = 0; offset < full; offset += words * 4) {
+      for (let i = 0; i < words; i++) block[i] = view.getInt32(offset + i * 4);
+      this._compressSchedule(block);
+    }
   }
 
   /**
@@ -114,6 +126,23 @@ export default class Hasher extends BufferedBlockAlgorithm {
      *     var hash = hasher.finalize(wordArray);
      */
   finalize(messageUpdate) {
+    // Compress complete blocks directly. The padding code only needs the tail.
+    if ((this._getSchedule || this._doProcessByteBlocks) && !this._data.sigBytes && !this._minBufferSize) {
+      const bytes = messageUpdate instanceof Uint8Array ? messageUpdate : encodeLongString(messageUpdate);
+      if (bytes) {
+        const words = this.blockSize;
+        const size = words * 4;
+        const full = bytes.length - bytes.length % size;
+        this._nDataBytes += bytes.length;
+        if (full) {
+          if (this._doProcessByteBlocks) this._doProcessByteBlocks(bytes, full);
+          else this._compressByteSchedules(bytes, full);
+        }
+        if (full < bytes.length) this._data = new WordArray(full ? bytes.subarray(full) : bytes);
+        return this._doFinalize();
+      }
+    }
+    if (messageUpdate instanceof Uint8Array) messageUpdate = new WordArray(messageUpdate);
     // Final message update
     if (messageUpdate) {
       this._append(messageUpdate);

@@ -2,10 +2,20 @@
 /* eslint-disable no-use-before-define */
 
 import Latin1 from './Latin1.js';
+import WordArray from './WordArray.js';
+import { assertWellFormed } from "../../assertWellFormed.js";
 
 /**
  * UTF-8 encoding strategy.
  */
+
+const encoder = typeof TextEncoder === "function" ? new TextEncoder() : undefined;
+export function encodeLongString(text) {
+  if (encoder && typeof text === "string" && text.length >= 256) {
+    assertWellFormed(text);
+    return encoder.encode(text);
+  }
+}
 
 const Utf8 = {
   /**
@@ -43,6 +53,23 @@ const Utf8 = {
      *     var wordArray = CryptoJS.enc.Utf8.parse(utf8String);
      */
   parse(utf8Str) {
+    if (typeof utf8Str === 'string') {
+      const bytes = encodeLongString(utf8Str);
+      if (bytes) return new WordArray(bytes);
+      const words = [];
+      for (let i = 0; i < utf8Str.length; i += 4) {
+        const a = utf8Str.charCodeAt(i) | 0;
+        const b = utf8Str.charCodeAt(i + 1) | 0;
+        const c = utf8Str.charCodeAt(i + 2) | 0;
+        const d = utf8Str.charCodeAt(i + 3) | 0;
+        if ((a | b | c | d) > 0x7f) {
+          return Latin1.parse(unescape(encodeURIComponent(utf8Str)));
+        }
+        words.push((a << 24) | (b << 16) | (c << 8) | d);
+      }
+      return new WordArray(words, utf8Str.length);
+    }
+
     return Latin1.parse(unescape(encodeURIComponent(utf8Str)));
   },
 };
