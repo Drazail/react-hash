@@ -1,9 +1,14 @@
 {
   "name": "react-hash",
   "title": "React Hash",
-  "description": "A hashing library for react",
-  "version": "0.1.1",
+  "description": "Cryptography hooks for React with a standalone, dependency-free core",
+  "version": "1.0.0",
   "private": false,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest"
+  },
   "sideEffects": [
     "./dist/**/*.cjs",
     "./dist/*.mjs"
@@ -15,19 +20,20 @@
   },
   "keywords": [
     "react",
-    "react-hash",
+    "cryptography",
+    "react-hooks",
+    "react-native",
     "hash",
-    "MD2",
-    "MD5",
-    "SHA-1",
-    "SHA-224",
-    "SHA-256",
-    "SHA-384",
-    "SHA-512",
-    "android",
-    "keccak",
-    "hash-algorithm",
-    "hmac"
+    "sha256",
+    "sha3",
+    "blake3",
+    "hmac",
+    "argon2id",
+    "aes-gcm",
+    "ed25519",
+    "hpke",
+    "post-quantum",
+    "webassembly"
   ],
   "author": {
     "name": "Drazail",

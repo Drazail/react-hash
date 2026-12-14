@@ -1,0 +1,21 @@
+# package.json lists the files shipped to consumers.
+/__tests__/
+/example/
+/scripts/
+/plans/
+/.github/
+/coverage/
+/build/
+/node_modules/
+/AGENTS.md
+/CODE_OF_CONDUCT.md
+/CONTRIBUTING.md
+/babel.config.js
+/.env*
+*.log
+*.tgz
+*.tsbuildinfo
+*.profraw
+*.profdata
+src/wasm/*.c
+src/wasm/*.h
