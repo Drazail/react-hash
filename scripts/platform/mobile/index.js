@@ -11,18 +11,27 @@ if (entropy === "expo-crypto") {
   globalThis.crypto.getRandomValues = getRandomValues;
 }
 
-function report(result) {
+function evidenceFor(result) {
   const evidence = { ...result, platform: Platform.OS, os: Platform.Version,
     reactNative: Platform.constants.reactNativeVersion, hermes: !!globalThis.HermesInternal, entropy };
   if (!evidence.hermes || __DEV__) Object.assign(evidence, { ok: false, error: "Expected release Hermes" });
-  const pending = new File(Paths.document, "platform-result.tmp");
-  pending.create({ overwrite: true });
-  pending.write(JSON.stringify(evidence));
-  pending.move(new File(Paths.document, "platform-result.json"));
+  return JSON.stringify(evidence);
 }
 
 function App() {
-  return React.createElement(React.Fragment, null, React.createElement(Text, null, "react-hash validation"),
+  const [status, setStatus] = React.useState("Running crypto checks");
+  const report = React.useCallback(result => {
+    const json = evidenceFor(result);
+    if (Platform.OS === "ios") {
+      const pending = new File(Paths.document, "platform-result.tmp");
+      pending.create({ overwrite: true });
+      pending.write(json);
+      pending.move(new File(Paths.document, "platform-result.json"));
+    }
+    setStatus("react-hash-result " + json);
+  }, []);
+  return React.createElement(React.Fragment, null,
+    React.createElement(Text, { accessible: true, accessibilityLabel: status }, status),
     React.createElement(Probe, { report }));
 }
 registerRootComponent(App);
