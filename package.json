@@ -53,6 +53,7 @@
     "aead-wasm.d.ts",
     "crypto-react.d.ts",
     "src/**/*.js",
+    "src/native/",
     "dist/*.cjs",
     "dist/*.mjs",
     "dist/hash-rounds.js",

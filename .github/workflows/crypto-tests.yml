@@ -29,6 +29,10 @@ jobs:
         with:
           node-version: 24.x
       - run: sudo apt-get update && sudo apt-get install -y clang-18 llvm-18 libclang-rt-18-dev
+      - name: Verify the native mobile streaming ABI
+        run: |
+          clang-18 -std=c11 -O2 -Wall -Werror -shared -fPIC src/native/react_hash.c -o "$RUNNER_TEMP/libreact_hash.so"
+          python3 scripts/test-mobile-stream.py "$RUNNER_TEMP/libreact_hash.so"
       - run: npm run test:coverage:native
         env:
           CC: clang-18
