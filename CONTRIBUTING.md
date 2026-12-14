@@ -18,6 +18,12 @@ With Node 24 and the release suite's crypto providers available, run `npm instal
 
 Run `npm run test:coverage:native` on x86-64 Linux with Clang and llvm-cov on PATH. Use `CC` and `LLVM_COV` to select matching versioned executables. The four native C harnesses write their combined results to `coverage/native.json`. CI runs both checks on pushes and pull requests.
 
+## Checking runtime compatibility
+
+The Crypto release checks workflow packs the library once and records its SHA-256. Chrome, Firefox and shipping Safari run the same React consumer twice, exercising Wasm acceleration and the portable fallback. Android Emulator and iOS Simulator run release builds of an Expo React Native consumer with Hermes. The consumer uses host secure randomness, with Expo Crypto available when the host needs a provider.
+
+The checks cover digest and hook updates, authenticated encryption and tamper rejection, an Ed25519 signature vector and PBKDF2. Each platform uploads a JSON result alongside the shared package artifact. Timings describe the virtual runner. Device performance, Expo Go and specific physical models require separate measurements.
+
 ## Ways to Contribute
 
 If you are eager to start contributing code right away, we have a list of [good first issues](https://github.com/drazail/react-hash/labels/good%20first%20issue) that contain bugs which have a relatively limited scope. As you gain more experience and demonstrate a commitment to evolving React Hash, you may be granted issue management permissions in the repository.

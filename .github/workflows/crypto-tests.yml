@@ -48,11 +48,107 @@ jobs:
           node-version: 24.x
       - run: npm install
       - run: npm run test:release
+      - name: Pack the candidate once
+        run: |
+          mkdir "$RUNNER_TEMP/package-artifact"
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          cd "$RUNNER_TEMP/package-artifact"
+          mv "$RUNNER_TEMP/$archive" react-hash.tgz
+          shasum -a 256 react-hash.tgz > SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Verify Metro bundles from the packed release
         run: |
-          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
           consumer="$RUNNER_TEMP/algorithm-consumer"
           tooling="$RUNNER_TEMP/metro-tooling"
-          npm install --prefix "$consumer" --ignore-scripts "$RUNNER_TEMP/$archive" react@19
+          npm install --prefix "$consumer" --ignore-scripts "$RUNNER_TEMP/package-artifact/react-hash.tgz" react@19
           npm install --prefix "$tooling" --ignore-scripts metro@0.88.2 metro-config@0.88.2
           node scripts/test-metro-entries.cjs "$consumer" "$tooling"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-package
+          path: ${{ runner.temp }}/package-artifact/
+
+  browsers:
+    needs: interoperability
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, runner: ubuntu-24.04 }
+          - { browser: firefox, runner: ubuntu-24.04 }
+          - { browser: safari, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: platform-package
+          path: ${{ runner.temp }}/package-artifact
+      - run: bash scripts/platform/prepare.sh browser
+      - if: matrix.browser == 'safari'
+        run: sudo /usr/bin/safaridriver --enable
+      - name: Exercise the installed package in the browser
+        working-directory: ${{ runner.temp }}/platform-consumer
+        run: node browser.cjs "${{ matrix.browser }}" "$RUNNER_TEMP/${{ matrix.browser }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-${{ matrix.browser }}
+          path: ${{ runner.temp }}/${{ matrix.browser }}.json
+
+  mobile:
+    needs: interoperability
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: android, runner: ubuntu-24.04 }
+          - { os: ios, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: platform-package
+          path: ${{ runner.temp }}/package-artifact
+      - uses: actions/setup-java@v5
+        if: matrix.os == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        if: matrix.os == 'android'
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358'
+      - run: bash scripts/platform/prepare.sh "${{ matrix.os }}"
+      - if: matrix.os == 'ios'
+        run: bash scripts/platform/ios.sh
+      - name: Build release APK and enable KVM
+        if: matrix.os == 'android'
+        working-directory: ${{ runner.temp }}/platform-consumer/android
+        run: |
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.os == 'android'
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/platform/android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-${{ matrix.os }}
+          path: ${{ runner.temp }}/${{ matrix.os }}.json

@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "HashProbe",
+    "slug": "hash-probe",
+    "ios": { "bundleIdentifier": "org.reacthash.probe" },
+    "android": { "package": "org.reacthash.probe" }
+  }
+}
