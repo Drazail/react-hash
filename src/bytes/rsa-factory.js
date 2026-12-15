@@ -82,7 +82,7 @@ function stage(module, parts, length) {
 function wipe(module) {
   if (module) new Uint8Array(module.memory.buffer).fill(0);
 }
-export function rsaFunctions(create, hash = portableSha256, wideHash = digestBytes) {
+export function rsaFunctions(create, hash = portableSha256, wideHash = digestBytes, host) {
   const mask = (seed, length) => mgf1(hash, seed, length);
   async function raw(key, n, message, privateOp) {
     let module;
@@ -98,6 +98,15 @@ export function rsaFunctions(create, hash = portableSha256, wideHash = digestByt
           secret.push(jwkInt(key[name], size));
         secret.push(randomBytes(16));
         parts.push(...secret);
+      }
+      // Encodings, PSS/OAEP parameters and JWK policy remain here. Hosts
+      // may supply only the modulus-width RSA operation and key generation.
+      if (host?.transform) {
+        const result = await host.transform(key, n, message, privateOp ? secret : undefined);
+        if (result !== undefined) {
+          if (!(result instanceof Uint8Array) || result.length !== n.length) throw Error("Invalid RSA result");
+          return result;
+        }
       }
       module = await create();
       const io = stage(module, parts, n.length);
@@ -148,6 +157,10 @@ export function rsaFunctions(create, hash = portableSha256, wideHash = digestByt
       ![2048, 3072, 4096].includes(bits)
     )
       throw new RangeError("Invalid RSA profile");
+    if (host?.generate) {
+      const pair = await host.generate(algorithm, bits);
+      if (pair !== undefined) return pair;
+    }
     const module = await create(),
       len = bits / 8;
     let p, q;
