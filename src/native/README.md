@@ -1,12 +1,23 @@
 # Native digest streams
 
-Compile `react_hash.c` as C11 on little-endian targets with Clang or GCC. Include `react_hash.h` from C or C++. A handle belongs to one call. Distinct handles can be updated concurrently.
+[react-hash](../../README.md) · [JavaScript streams](../../docs/core.md#streaming-and-variable-output)
+
+Compile [react_hash.c](react_hash.c) as C11 on little-endian targets with Clang or GCC. Include [react_hash.h](react_hash.h) from C or C++. Use a separate handle for each stream. Distinct handles can be updated concurrently.
 
 ```c
-rh_stream *s = rh_open("SHA-256", -1, NULL, 0);
-uint8_t digest[32];
-int ok = s && rh_update(s, bytes, count) && rh_finish(s, digest, sizeof digest);
-rh_close(s);
+#include "react_hash.h"
+
+int sha256_bytes(const void *bytes, size_t count, uint8_t digest[32]) {
+    rh_stream *stream = rh_open("SHA-256", -1, NULL, 0);
+    if (!stream) return 0;
+    int ok = rh_update(stream, bytes, count) && rh_finish(stream, digest, 32);
+    rh_close(stream);
+    return ok;
+}
 ```
 
-Use the engine's digest or HMAC selector. A null key selects a digest. An empty HMAC key needs a non-null pointer with length zero. Pass an explicit output length for SHAKE and an optional length for BLAKE2/3. Read the required buffer size with `rh_length`. `rh_finish` accepts the exact size once. `rh_close` clears the context on every exit. The C API and sources ship under the package license.
+Use the [core selectors](../../docs/core.md#hashing-and-hmac). For Keccak-512, use `keccak`. For HMAC, pass a selector such as `HmacSHA256` and a key pointer. An empty key needs a non-null pointer and length zero.
+
+Pass `-1` for the default length. SHAKE128 and SHAKE256 require a byte count. BLAKE2 and BLAKE3 accept an optional count.
+
+Call `rh_update` for each chunk. Use `rh_length` to size the output buffer. Call `rh_finish` once with that exact size. Always release the handle with `rh_close`, including on error.

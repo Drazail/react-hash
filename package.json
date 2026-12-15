@@ -2,7 +2,7 @@
   "name": "react-hash",
   "title": "React Hash",
   "description": "Cryptography hooks for React with a standalone, dependency-free core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -43,6 +43,7 @@
   "license": "Apache-2.0",
   "files": [
     ".agents/skills/react-hash/",
+    "docs/*.md",
     "index.js",
     "core.js",
     "Constants.js",
