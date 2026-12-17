@@ -10,7 +10,7 @@ npm install react-hash
 
 All 1.x releases remain supported. To install the 1.1.x long-term support (LTS) release, run `npm install react-hash@lts`. If you're upgrading from 0.x, read the [migration guide](docs/compatibility.md#migration-guide) first.
 
-The published 1.1.0 release declares React 18.2 or later in 18.x, or React 19.x. The development branch also supports React 16.13.0 through 16.x, 17.x, and earlier 18.x releases. You can use `react-hash/core` without React.
+Starting with 1.1.1, the root and hook imports support React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. You can use `react-hash/core` without React.
 
 ## Quick start
 

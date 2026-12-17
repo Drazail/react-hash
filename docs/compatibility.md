@@ -8,7 +8,9 @@ The 1.1.x line has long-term support (LTS). Version 1.0.0 remains supported. The
 
 ## React versions
 
-The development branch supports React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. The published 1.0.0 and 1.1.0 packages declare React 18.2 or later in 18.x, or React 19.x. Earlier React 16 releases with hooks can fail when Node.js loads React's named exports directly. Use `react-hash/core` for functions without React.
+Version 1.1.1 expands the optional React peer range to React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. The hook API is unchanged. Versions 1.0.0 and 1.1.0 declare React 18.2 or later in 18.x, or React 19.x.
+
+Earlier React 16 releases with hooks can fail when Node.js loads React's named exports directly. Use `react-hash/core` for functions without React.
 
 ## Breaking changes from 0.1.1 to 1.0.0
 
