@@ -4,6 +4,8 @@
 
 React hooks for hashing, authentication, encryption, and digital signatures. The same functions run without React through a dependency-free JavaScript core.
 
+[Documentation](https://react-hash.docs7.io/) · [Quickstart](https://react-hash.docs7.io/quickstart) · [Coding agents](https://react-hash.docs7.io/agents) · [Context7](https://context7.com/drazail/react-hash)
+
 ## Installation
 
 ```sh
@@ -21,6 +23,8 @@ Install the [react-hash skill](.agents/skills/react-hash/SKILL.md) in your proje
 ```sh
 npx skills add Drazail/react-hash --skill react-hash
 ```
+
+To discover skills from installed npm packages, run `npx skills sync --dry-run` in your project. Run `npx skills sync` to install your selection.
 
 See [common tasks](docs/recipes.md), the [documentation index](llms.txt) or the [full text for agents](llms-full.txt).
 

@@ -1,8 +1,8 @@
 {
   "name": "react-hash",
   "title": "React Hash",
-  "description": "Cryptography hooks for React with a standalone, dependency-free core",
-  "version": "1.1.1",
+  "description": "React hooks for hashing, HMAC, encryption and digital signatures with a dependency-free JavaScript cryptography engine",
+  "version": "1.1.2",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -13,6 +13,7 @@
     "./dist/**/*.cjs",
     "./dist/*.mjs"
   ],
+  "homepage": "https://react-hash.docs7.io/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Drazail/react-hash.git",
@@ -40,7 +41,12 @@
     "digital-signature",
     "encryption",
     "browser",
-    "agent-skills"
+    "agent-skills",
+    "hash-hooks",
+    "hmac-hooks",
+    "dependency-free",
+    "web-crypto",
+    "aes"
   ],
   "author": {
     "name": "Drazail",

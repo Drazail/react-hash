@@ -7,6 +7,8 @@ description: Use react-hash for React digest hooks, SHA-256 without Node polyfil
 
 ## Using the package
 
+See the [online documentation](https://react-hash.docs7.io/) and [guide for coding agents](https://react-hash.docs7.io/agents).
+
 - Check the installed version's README, export map and declarations for supported profiles and argument order. For a single algorithm, use its public subpath, such as `react-hash/sha256` or `react-hash/hooks/sha256`. Use `react-hash/core` for React-free selectors and `react-hash/aead` for authenticated encryption. Select Wasm explicitly through a documented Wasm entry.
 - Use the binary APIs for byte inputs. Pass a typed view directly to preserve its offset and length. Passing a view's entire backing buffer can hash unrelated bytes. Use explicit encoding at text boundaries. Legacy `SHA3` means Keccak-512; select an explicit `SHA3-*` profile for standardized SHA-3.
 - Use the package's key-generation and encryption functions for fresh keys and packets. Randomness requires a secure host source. Use `verifyHmac` for full-tag verification. Follow the documented cleanup method for a prepared key, stream or HPKE context that your code creates.
