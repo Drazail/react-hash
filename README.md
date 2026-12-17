@@ -1,5 +1,7 @@
 # react-hash
 
+[![Install react-hash on skills.sh](https://skills.sh/b/drazail/react-hash)](https://skills.sh/drazail/react-hash/react-hash)
+
 React hooks for hashing, authentication, encryption, and digital signatures. The same functions run without React through a dependency-free JavaScript core.
 
 ## Installation
@@ -11,6 +13,16 @@ npm install react-hash
 All 1.x releases remain supported. To install the 1.1.x long-term support (LTS) release, run `npm install react-hash@lts`. If you're upgrading from 0.x, read the [migration guide](docs/compatibility.md#migration-guide) first.
 
 Starting with 1.1.1, the root and hook imports support React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. You can use `react-hash/core` without React.
+
+## Coding agents
+
+Install the [react-hash skill](.agents/skills/react-hash/SKILL.md) in your project with the [skills CLI](https://skills.sh/docs).
+
+```sh
+npx skills add Drazail/react-hash --skill react-hash
+```
+
+See [common tasks](docs/recipes.md), the [documentation index](llms.txt) or the [full text for agents](llms-full.txt).
 
 ## Quick start
 

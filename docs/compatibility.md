@@ -53,6 +53,8 @@ function MessageTag({ initialSecret }) {
 
 ## crypto-react and legacy imports
 
+When migrating from `crypto-react`, install `react-hash` and change the import below. Existing `hash` and `hmac` calls keep their arguments and encoders. The old config-object hooks need a separate migration. Use [reactive hooks](hooks.md#hash-text-as-it-changes) for text changes or `useCryptoReactHash` and `useCryptoReactHmac` for actions with legacy algorithm functions.
+
 ```js
 import { hash, hmac, HashAlgorithms, HmacAlgorithms, Encoders } from "react-hash/crypto-react";
 
@@ -73,4 +75,4 @@ await JSHash(words, constants.HashAlgorithms.sha256);
 
 ## Agent skill
 
-For package-specific guidance, point your agent at `node_modules/react-hash/.agents/skills/react-hash/SKILL.md`. To install the skill in your project, copy the entire `react-hash` skill directory into your project's `.agents/skills/`. [Read the skill](../.agents/skills/react-hash/SKILL.md).
+Run `npx skills add Drazail/react-hash --skill react-hash` for project discovery, or point your agent at `node_modules/react-hash/.agents/skills/react-hash/SKILL.md`. To install the skill in your project, copy the entire `react-hash` skill directory into your project's `.agents/skills/`. [Read the skill](../.agents/skills/react-hash/SKILL.md).

@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: 24.x
       - run: npm install
+      - run: node scripts/agent-docs.cjs --check
       - run: npm run test:coverage
       - uses: actions/upload-artifact@v4
         if: always()
@@ -58,6 +59,10 @@ jobs:
           archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
           cd "$RUNNER_TEMP/package-artifact"
           mv "$RUNNER_TEMP/$archive" react-hash.tgz
+          tar -tzf react-hash.tgz > contents.txt
+          for file in llms.txt llms-full.txt dist/skills/react-hash/SKILL.md; do
+            grep -Fx "package/$file" contents.txt
+          done
           shasum -a 256 react-hash.tgz > SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Test the minimum React version in each supported major

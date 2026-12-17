@@ -33,7 +33,14 @@
     "ed25519",
     "hpke",
     "post-quantum",
-    "webassembly"
+    "webassembly",
+    "sha-256",
+    "crypto-react",
+    "cryptojs",
+    "digital-signature",
+    "encryption",
+    "browser",
+    "agent-skills"
   ],
   "author": {
     "name": "Drazail",
@@ -42,6 +49,9 @@
   "license": "Apache-2.0",
   "files": [
     ".agents/skills/react-hash/",
+    "dist/skills/react-hash/",
+    "llms.txt",
+    "llms-full.txt",
     "docs/*.md",
     "index.js",
     "core.js",
@@ -481,7 +491,8 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
-    "prepare": "npm run build",
+    "docs:agents": "node scripts/agent-docs.cjs",
+    "prepare": "npm run build && node scripts/agent-docs.cjs --pack",
     "test:release": "node scripts/crypto-peers.cjs && npm test -- --runInBand",
     "prepublishOnly": "npm run test:release",
     "pretest": "npm run build",

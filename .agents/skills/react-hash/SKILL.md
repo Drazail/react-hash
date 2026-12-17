@@ -1,6 +1,6 @@
 ---
 name: react-hash
-description: Guides agents integrating or changing react-hash, including algorithm imports, React hooks, legacy API compatibility, crypto interoperability and backend performance.
+description: Use react-hash for React digest hooks, SHA-256 without Node polyfills, HMAC verification, AES-GCM and signatures. Migrate crypto-react or CryptoJS hashes and troubleshoot imports, byte encodings and backend selection.
 ---
 
 # Working with react-hash

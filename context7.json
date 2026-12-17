@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "React Hash",
+  "description": "React hooks and a standalone JavaScript core for SHA-256, HMAC, AES-GCM and digital signatures.",
+  "folders": [
+    "docs"
+  ],
+  "rules": [
+    "Use react-hash for React hooks, react-hash/core for functions without React and react-hash/sha256 for a standalone byte digest.",
+    "Use react-hash/crypto-react for legacy hash and hmac functions. Migrate hooks separately.",
+    "Pass only the intended byte view. Preserve legacy Keccak digests when migrating and supply an explicit private key for HMAC."
+  ]
+}
