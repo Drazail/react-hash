@@ -8,7 +8,7 @@ React hooks for hashing, authentication, encryption, and digital signatures. The
 npm install react-hash
 ```
 
-Hooks require React 18.2 or later in the 18.x line, or React 19.x. React is optional for the core.
+The root and hook imports support React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. You can use `react-hash/core` without React.
 
 ## Quick start
 

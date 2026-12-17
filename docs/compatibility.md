@@ -2,6 +2,10 @@
 
 [react-hash](../README.md) · [React hooks](hooks.md) · [Core API](core.md)
 
+## React versions
+
+The root and hook imports support React 16.13.0 through 16.x, 17.x, 18.x, and 19.x. Earlier React 16 releases with hooks can fail when Node.js loads React's named exports directly. Use `react-hash/core` for functions without React.
+
 ## Breaking changes from 0.1.1 to 1.0.0
 
 Version 1.0.0 retains `JSHash`, `JSHmac`, `CONSTANTS`, `useHash`, and `useHmac`. Existing `JSHash` and `JSHmac` calls with supported 0.1.1 algorithms still return the same lowercase hex digests.
@@ -11,7 +15,7 @@ Version 1.0.0 retains `JSHash`, `JSHmac`, `CONSTANTS`, `useHash`, and `useHmac`.
 | HMAC secret | `useHmac()` used the built-in key `"SecretKey"`. | The tag stays `undefined` until you pass a secret or call `setSecret`. |
 | Digest updates | Both hooks displayed the previous digest during recalculation and could retain it after an error. | The digest is `undefined` until the current inputs produce a result. |
 | Hook types | Declarations typed the digest as `string` and setters as returning `Promise<void>`. | Digests are `string \| undefined`. Setters return `void`, as they already did at runtime in 0.1.1. |
-| React installation | React 18.2 was a required peer and could be installed automatically. | React is an optional peer. The root and hook entries require React 18.2+ within 18.x or React 19.x. |
+| React installation | React 18.2 was a required peer and could be installed automatically. | React became an optional peer. Apps using the root or hook imports must install React. |
 | Legacy randomness | `WordArray.random(n)` used `Math.random()`. | Positive lengths require a secure random source. Invalid byte lengths throw `RangeError`. |
 | Source builds | Git checkouts could run directly from source. | A checkout needs generated files in `dist/`. The npm tarball includes them. |
 
