@@ -3,6 +3,11 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { buildSync } = require("esbuild");
 
+test("the release manifest omits the deprecated field", () => {
+  const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(Object.hasOwn(manifest, "deprecated"), false);
+});
+
 test("public entries resolve exclusively to this project, host APIs and optional React", () => {
   for (const platform of ["browser", "node"]) {
     const { metafile } = buildSync({

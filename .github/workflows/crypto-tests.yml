@@ -60,6 +60,15 @@ jobs:
           mv "$RUNNER_TEMP/$archive" react-hash.tgz
           shasum -a 256 react-hash.tgz > SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Test the minimum React version in each supported major
+        run: |
+          for version in 16.13.0 17.0.0 18.0.0 19.0.0; do
+            consumer="$RUNNER_TEMP/react-$version"
+            npm install --prefix "$consumer" --ignore-scripts --strict-peer-deps \
+              "$RUNNER_TEMP/package-artifact/react-hash.tgz" "react@$version" "react-test-renderer@$version"
+            cp scripts/test-react-peer.mjs "$consumer/"
+            node "$consumer/test-react-peer.mjs" "$version"
+          done
       - name: Verify Metro bundles from the packed release
         run: |
           consumer="$RUNNER_TEMP/algorithm-consumer"
