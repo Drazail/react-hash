@@ -1,6 +1,6 @@
-# Public keys
-
-[react-hash](../README.md) · [Core API](core.md) · [Encryption](encryption.md)
+---
+title: Public keys
+---
 
 Run each example separately with this setup.
 

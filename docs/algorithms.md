@@ -1,6 +1,6 @@
-# Algorithm imports
-
-[react-hash](../README.md) · [React hooks](hooks.md) · [Core API](core.md)
+---
+title: Algorithm imports
+---
 
 Use `react-hash/<path>` for functions and `react-hash/hooks/<path>` for hooks. Import only the algorithms you use.
 

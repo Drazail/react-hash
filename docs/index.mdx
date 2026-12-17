@@ -1,0 +1,40 @@
+---
+title: React Hash
+sidebarTitle: Introduction
+description: A full set of React hooks backed by a dependency-free JavaScript cryptography engine.
+---
+
+Show a live digest as someone types, verify a signature on a button press, or encrypt a message before saving it. Use the same engine in a component, a worker or a server. The standalone core runs without React.
+
+```sh
+npm install react-hash
+```
+
+<CardGroup cols={2}>
+  <Card title="Start with React" icon="code" href="/quickstart">
+    Build a live SHA-256 preview and check its output.
+  </Card>
+  <Card title="Use the engine directly" icon="terminal" href="/core">
+    Hash bytes, authenticate messages or process a stream without React.
+  </Card>
+</CardGroup>
+
+## Choose a hook
+
+**Reactive hooks** recalculate when you call their setters. Use `useHash` for text, `useSha256` for bytes or `useXofBytes` for digests with a variable output length.
+
+**Action hooks** run on demand. With `useVerifyHmac`, `useEncrypt` or `useEd25519Sign`, you get a function, a pending flag and an error. Call the function in your event handler and await its result.
+
+[Explore the hook reference](/hooks) or [find a hook by algorithm](/algorithms).
+
+## Choose an import
+
+| Task | Import |
+| --- | --- |
+| Display an updating text digest | `react-hash` |
+| Hash bytes with a single hook | `react-hash/hooks/sha256` |
+| Hash bytes outside React | `react-hash/sha256` |
+| [Encrypt and decrypt packets](/encryption) | `react-hash/aead` |
+| [Sign messages or verify signatures](/public-keys) | `react-hash/core` |
+
+Moving from `crypto-react`, CryptoJS or an older `react-hash` release? Start with [compatibility and migration](/compatibility) and [worked examples](/recipes).

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://context7.com/schema/docs7.json",
+  "theme": "mint",
+  "name": "React Hash",
+  "description": "React hooks for live digests, authentication, encryption and signatures, powered by a dependency-free JavaScript cryptography engine.",
+  "colors": {
+    "primary": "#5542C4",
+    "light": "#AB9CFF",
+    "dark": "#4231A4"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/Drazail/react-hash",
+        "type": "github"
+      },
+      {
+        "label": "npm",
+        "href": "https://www.npmjs.com/package/react-hash"
+      }
+    ]
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": [
+          "index",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "React",
+        "pages": [
+          "hooks"
+        ]
+      },
+      {
+        "group": "Cryptography",
+        "pages": [
+          "core",
+          "algorithms",
+          "encryption",
+          "public-keys"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "recipes",
+          "compatibility",
+          "agents"
+        ]
+      }
+    ]
+  },
+  "agentSetup": [
+    {
+      "title": "Copy skill command",
+      "description": "Run in your project to install the react-hash skill.",
+      "copy": "npx skills add Drazail/react-hash --skill react-hash"
+    },
+    {
+      "title": "Read the skill",
+      "href": "https://github.com/Drazail/react-hash/blob/main/.agents/skills/react-hash/SKILL.md"
+    },
+    {
+      "title": "View on Context7",
+      "href": "https://context7.com/drazail/react-hash"
+    }
+  ]
+}

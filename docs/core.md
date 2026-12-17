@@ -1,6 +1,6 @@
-# React-free core
-
-[react-hash](../README.md) · [Algorithm imports](algorithms.md) · [Encryption](encryption.md) · [Public keys](public-keys.md)
+---
+title: React-free core
+---
 
 Use the same engine in a script, worker, server, or mobile app. The core has no runtime dependencies. The root `react-hash` entry also re-exports the core functions for React users.
 
@@ -62,7 +62,7 @@ await core.kmac256(key, message, 64, custom);
 
 Lengths count bytes. BLAKE2s accepts 1–32 and BLAKE2b accepts 1–64. BLAKE3 defaults to 32. SHAKE128/256 require an explicit output length. Streams accept sync or async byte iterables and an optional abort `signal`. cSHAKE with empty function name and customization produces SHAKE output.
 
-For C and C++ integrations, see [native digest and HMAC streams](../src/native/README.md).
+For C and C++ integrations, see [native digest and HMAC streams](https://github.com/Drazail/react-hash/blob/main/src/native/README.md).
 
 ## Key derivation and password records
 

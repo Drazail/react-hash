@@ -1,4 +1,6 @@
-# Common tasks with react-hash
+---
+title: Recipes
+---
 
 Install `react-hash` with `npm install react-hash`. For components, use [React hooks](hooks.md). For scripts and workers, import individual algorithms or `react-hash/core`.
 

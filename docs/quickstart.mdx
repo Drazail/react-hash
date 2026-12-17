@@ -1,0 +1,53 @@
+---
+title: Your first digest
+description: Compute SHA-256 in a React component and reproduce the result in a standalone script.
+---
+
+## Install
+
+```sh
+npm install react-hash
+```
+
+From 1.1.1, the hooks support React 16.13.0 through 16.x and React 17, 18 and 19. For a script or worker, skip to [the standalone example](#run-without-react).
+
+## Build a live preview
+
+Render `<Checksum />` in your app. If your framework uses React Server Components, put this hook in a client component.
+
+```jsx
+import React from "react";
+import { useHash } from "react-hash";
+
+export default function Checksum() {
+  const [hex, , setMessage] = useHash("SHA-256", "abc");
+
+  return (
+    <label>
+      Message
+      <input defaultValue="abc" onChange={e => setMessage(e.target.value)} />
+      <output>{hex ?? "Computing…"}</output>
+    </label>
+  );
+}
+```
+
+The initial value applies on mount. The third tuple item updates the message. The second changes the algorithm, so you can skip it for a fixed SHA-256 preview.
+
+## Run without React
+
+Save this as `checksum.mjs` and run `node checksum.mjs`. The JavaScript engine has no runtime dependencies.
+
+```js
+import { JSHash } from "react-hash/core";
+
+console.log(await JSHash("abc", "SHA-256"));
+```
+
+Both examples produce this lowercase hex digest for `abc` with no trailing newline.
+
+```text
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+
+For binary input, pass the precise byte view to [a byte hook](/hooks#hash-bytes) or [a standalone algorithm](/algorithms). For operations that should run only after a click, see [action hooks](/hooks#action-hooks).

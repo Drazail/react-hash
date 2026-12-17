@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "React Hash",
-  "description": "React hooks and a standalone JavaScript core for SHA-256, HMAC, AES-GCM and digital signatures.",
+  "description": "React hooks for live digests, authentication, encryption and signatures, powered by a dependency-free JavaScript cryptography engine.",
   "folders": [
     "docs"
   ],

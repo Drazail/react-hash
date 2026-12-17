@@ -1,6 +1,6 @@
-# React hooks
-
-[react-hash](../README.md) · [Algorithm imports](algorithms.md) · [Core API](core.md)
+---
+title: React hooks
+---
 
 ## Hash text as it changes
 

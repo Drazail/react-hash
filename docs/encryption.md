@@ -1,6 +1,6 @@
-# Encryption
-
-[react-hash](../README.md) · [Core API](core.md) · [Recipient encryption](public-keys.md#recipient-encryption-hpke)
+---
+title: Encryption
+---
 
 Use these bytes in the examples below.
 

@@ -1,16 +1,16 @@
 # react-hash
 
-> React hooks and a standalone JavaScript core for SHA-256, HMAC, AES-GCM and digital signatures.
+> React hooks for live digests, authentication, encryption and signatures, powered by a dependency-free JavaScript cryptography engine.
 
 ## Documentation
 
-- [Common tasks with react-hash](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/recipes.md)
-- [Algorithm imports](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/algorithms.md)
-- [Compatibility and migration](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/compatibility.md)
-- [React-free core](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/core.md)
-- [Encryption](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/encryption.md)
 - [React hooks](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/hooks.md)
+- [React-free core](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/core.md)
+- [Algorithm imports](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/algorithms.md)
+- [Encryption](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/encryption.md)
 - [Public keys](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/public-keys.md)
+- [Recipes](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/recipes.md)
+- [Compatibility and migration](https://raw.githubusercontent.com/Drazail/react-hash/main/docs/compatibility.md)
 
 ## Optional
 

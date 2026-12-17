@@ -1,6 +1,6 @@
-# Compatibility and migration
-
-[react-hash](../README.md) · [React hooks](hooks.md) · [Core API](core.md)
+---
+title: Compatibility and migration
+---
 
 ## Release support
 
@@ -75,4 +75,4 @@ await JSHash(words, constants.HashAlgorithms.sha256);
 
 ## Agent skill
 
-Run `npx skills add Drazail/react-hash --skill react-hash` for project discovery, or point your agent at `node_modules/react-hash/.agents/skills/react-hash/SKILL.md`. To install the skill in your project, copy the entire `react-hash` skill directory into your project's `.agents/skills/`. [Read the skill](../.agents/skills/react-hash/SKILL.md).
+Run `npx skills add Drazail/react-hash --skill react-hash` for project discovery, or point your agent at `node_modules/react-hash/.agents/skills/react-hash/SKILL.md`. To install the skill in your project, copy the entire `react-hash` skill directory into your project's `.agents/skills/`. [Read the skill](https://github.com/Drazail/react-hash/blob/main/.agents/skills/react-hash/SKILL.md).
