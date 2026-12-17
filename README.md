@@ -1,6 +1,5 @@
 # react-hash
 
-[![Install react-hash on skills.sh](https://skills.sh/b/drazail/react-hash)](https://skills.sh/drazail/react-hash/react-hash)
 
 React hooks for hashing, authentication, encryption, and digital signatures. The same functions run without React through a dependency-free JavaScript core.
 
