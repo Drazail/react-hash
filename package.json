@@ -39,7 +39,6 @@
     "name": "Drazail",
     "email": "drliazard@gmail.com"
   },
-  "deprecated": false,
   "license": "Apache-2.0",
   "files": [
     ".agents/skills/react-hash/",
